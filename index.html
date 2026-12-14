@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planning Interactif des Travaux — PP1 & PP2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts : Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate950: '#070b14',
+            slate925: '#0c1322',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070b14;
+      color: #f1f5f9;
+      overflow: hidden;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+
+    /* Barres de défilement discrètes et élégantes */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+
+    /* Accélération GPU pour le défilement ultra-fluide 60fps */
+    .gpu-track {
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    /* Animation Halo lors d'un nouveau chantier ajouté en temps réel */
+    @keyframes newWorkPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85), inset 0 0 20px rgba(56, 189, 248, 0.4);
+        border-color: #38bdf8;
+      }
+      50% {
+        box-shadow: 0 0 25px 6px rgba(56, 189, 248, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.25);
+        border-color: #7dd3fc;
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+      }
+    }
+    .new-work-flash {
+      animation: newWorkPulse 2.4s ease-out 2;
+    }
+
+    /* Ligne lumineuse AUJOURD'HUI */
+    .today-glow {
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.75);
+    }
+
+    /* Mode TV Salle de Pause : typographie agrandie & contrastes renforcés */
+    body.tv-mode .hide-in-tv {
+      display: none !important;
+    }
+    body.tv-mode .tv-header-compact {
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+    body.tv-mode .row-height-item {
+      min-height: 92px;
+    }
+
+    /* Motif léger pour les colonnes Week-End */
+    .weekend-pattern {
+      background-color: rgba(15, 23, 42, 0.72);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(30, 41, 59, 0.32),
+        rgba(30, 41, 59, 0.32) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-slate950 text-slate-100 antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN 1 : CONNEXION SÉCURISÉE PAR LOGINS                              -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate950">
+    <!-- Décor de fond architectural subtil -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl"></div>
+      <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl"></div>
+      <div class="absolute inset-0 opacity-[0.04]" style="background-image: linear-gradient(#94a3b8 1px, transparent 1px), linear-gradient(90deg, #94a3b8 1px, transparent 1px); background-size: 48px 48px;"></div>
+    </div>
+
+    <div class="relative w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-7 sm:p-8">
+      <!-- En-tête Login -->
+      <div class="flex items-center gap-3.5 mb-6">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0">
+          <i data-lucide="hard-hat" class="w-6 h-6 text-slate-950"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">Planning des Travaux</h1>
+          <p class="text-xs text-slate-400 font-medium">Sites PP1 & PP2 • Accès réservé</p>
+        </div>
+      </div>
+
+      <!-- Formulaire Login -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Identifiant</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="Ex: equipe, salledepause..."
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Mot de passe</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••••••"
+              class="w-full pl-10 pr-10 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" />
+            <button type="button" id="toggle-pwd-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="login-remember" type="checkbox" checked
+              class="w-4 h-4 rounded border-slate-700 bg-slate-950 text-blue-500 focus:ring-blue-500/30" />
+            <span class="text-xs text-slate-300">Rester connecté sur cet écran / PC</span>
+          </label>
+        </div>
+
+        <div id="login-error" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+          <span id="login-error-text">Identifiant ou mot de passe incorrect.</span>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Accéder au planning</span>
+        </button>
+      </form>
+
+      <!-- Aide discrète repliable : Comptes par défaut -->
+      <div class="mt-6 pt-4 border-t border-slate-800/80">
+        <button type="button" id="toggle-demo-accounts" class="w-full flex items-center justify-between text-xs text-slate-400 hover:text-slate-200 transition">
+          <span class="flex items-center gap-1.5 font-medium">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-cyan-400"></i>
+            Comptes par défaut (démo / 1ère connexion)
+          </span>
+          <i data-lucide="chevron-down" id="demo-chevron" class="w-4 h-4 transition-transform"></i>
+        </button>
+
+        <div id="demo-accounts-panel" class="hidden mt-3 space-y-2 text-xs">
+          <button type="button" data-quick-user="admin" data-quick-pass="travaux2026"
+            class="quick-fill-btn w-full text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 flex items-center justify-between transition">
+            <div>
+              <span class="font-semibold text-amber-300">Admin / Gestion complète</span>
+              <div class="text-slate-400 text-[11px]">id : <code class="text-slate-200">admin</code> • mdp : <code class="text-slate-200">travaux2026</code></div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Remplir</span>
+          </button>
+
+          <button type="button" data-quick-user="equipe" data-quick-pass="chantier2026"
+            class="quick-fill-btn w-full text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 flex items-center justify-between transition">
+            <div>
+              <span class="font-semibold text-blue-300">Équipe / Import de travaux</span>
+              <div class="text-slate-400 text-[11px]">id : <code class="text-slate-200">equipe</code> • mdp : <code class="text-slate-200">chantier2026</code></div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/30">Remplir</span>
+          </button>
+
+          <button type="button" data-quick-user="salledepause" data-quick-pass="ecran2026"
+            class="quick-fill-btn w-full text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 flex items-center justify-between transition">
+            <div>
+              <span class="font-semibold text-emerald-300">Écran TV Salle de pause (Lecture seule)</span>
+              <div class="text-slate-400 text-[11px]">id : <code class="text-slate-200">salledepause</code> • mdp : <code class="text-slate-200">ecran2026</code></div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Remplir</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN 2 : APPLICATION PRINCIPALE (TABLEAU DE BORD & GANTT ANIMÉ)      -->
+  <!-- ===================================================================== -->
+  <div id="app-screen" class="hidden h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- BARRE SUPÉRIEURE PRINCIPALE -->
+    <header class="tv-header-compact bg-slate-900/95 border-b border-slate-800 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
+      <!-- Gauche : Titre + Indicateur Live + Plage de dates -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <i data-lucide="calendar-range" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-white">PLANNING DES TRAVAUX</h1>
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="sync-badge-text">LIVE</span>
+            </span>
+          </div>
+          <p id="header-date-range" class="text-xs sm:text-sm text-slate-300 font-medium">
+            Fenêtre glissante : Chargement...
+          </p>
+        </div>
+      </div>
+
+      <!-- Centre : Compteurs rapides par Site & Horloge Salle de Pause -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden xl:flex items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5">
+          <span class="text-xs text-slate-400">Actifs :</span>
+          <span id="stat-total" class="text-sm font-bold text-white">0</span>
+          <span class="text-slate-700">|</span>
+          <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">PP1 : <span id="stat-pp1">0</span></span>
+          <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">PP2 : <span id="stat-pp2">0</span></span>
+        </div>
+
+        <!-- Horloge temps réel haute visibilité -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-cyan-400"></i>
+          <span id="live-clock" class="text-sm sm:text-base font-bold tabular-nums text-white">--:--</span>
+        </div>
+      </div>
+
+      <!-- Droite : Actions selon le profil connecté -->
+      <div class="flex items-center gap-2">
+        <!-- Bouton Importer / Ajouter un chantier (Admin & Équipe) -->
+        <button id="btn-open-work-modal" type="button"
+          class="hide-in-tv hidden px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-600/20 items-center gap-2 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Importer des travaux</span>
+        </button>
+
+        <!-- Bouton Gestion des Logins (Admin uniquement) -->
+        <button id="btn-open-users-modal" type="button"
+          class="hide-in-tv hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-xs sm:text-sm items-center gap-1.5 transition"
+          title="Créer ou supprimer des identifiants pour vos collègues">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Gérer les logins</span>
+        </button>
+
+        <!-- Bouton Mode TV Salle de Pause -->
+        <button id="btn-toggle-tv" type="button"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition"
+          title="Basculer l'affichage plein écran Salle de Pause">
+          <i data-lucide="tv" class="w-4 h-4 text-emerald-400"></i>
+          <span id="tv-btn-label" class="hidden sm:inline">Mode TV</span>
+        </button>
+
+        <!-- Profil & Déconnexion -->
+        <div class="hide-in-tv flex items-center gap-1.5 pl-1 border-l border-slate-800">
+          <span id="current-user-badge" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-800/90 text-xs font-semibold text-slate-300"></span>
+          <button id="btn-logout" type="button"
+            class="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700/80 text-slate-400 transition"
+            title="Se déconnecter">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRE DE PILOTAGE DE L'ANIMATION & FILTRES -->
+    <div class="bg-slate925 border-b border-slate-800/90 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0 z-10">
+      <!-- Contrôles Animation -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-play-pause" type="button"
+          class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs flex items-center gap-1.5 transition">
+          <i id="play-pause-icon" data-lucide="pause" class="w-3.5 h-3.5"></i>
+          <span id="play-pause-text">Animation en cours</span>
+        </button>
+
+        <!-- Accès rapide Semaines 1 à 4 -->
+        <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 text-xs">
+          <button type="button" data-jump-week="0" class="week-jump-btn px-2.5 py-1 rounded-lg font-semibold text-white bg-blue-600 transition">Sem. 1</button>
+          <button type="button" data-jump-week="1" class="week-jump-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition">Sem. 2</button>
+          <button type="button" data-jump-week="2" class="week-jump-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition">Sem. 3</button>
+          <button type="button" data-jump-week="3" class="week-jump-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition">Sem. 4</button>
+        </div>
+
+        <!-- Vitesse de balayage -->
+        <div class="hide-in-tv hidden sm:flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1 text-xs">
+          <i data-lucide="gauge" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="text-slate-400">Vitesse :</span>
+          <select id="speed-select" class="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer">
+            <option value="35000" class="bg-slate-900">Lent (35s)</option>
+            <option value="22000" selected class="bg-slate-900">Normal (22s)</option>
+            <option value="12000" class="bg-slate-900">Rapide (12s)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Barre de progression visuelle du mois glissant (14 déc -> 14 janv) -->
+      <div class="flex-1 max-w-md hidden md:flex items-center gap-2.5 px-2">
+        <span id="prog-start-label" class="text-[11px] font-semibold text-cyan-300 whitespace-nowrap">14 déc.</span>
+        <div id="timeline-scrubber" class="relative flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden cursor-pointer border border-slate-700/70" title="Cliquer pour déplacer la fenêtre de 7 jours">
+          <div id="timeline-thumb" class="absolute top-0 bottom-0 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full" style="width: 22%; left: 0%;"></div>
+        </div>
+        <span id="prog-end-label" class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">14 janv.</span>
+      </div>
+
+      <!-- Filtre par Site + Date de départ glissante -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Filtre Site -->
+        <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 text-xs">
+          <button type="button" data-site-filter="ALL" class="site-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-700 text-white transition">Tous sites</button>
+          <button type="button" data-site-filter="PP1" class="site-filter-btn px-2.5 py-1 rounded-lg font-semibold text-blue-300 hover:text-white transition">PP1</button>
+          <button type="button" data-site-filter="PP2" class="site-filter-btn px-2.5 py-1 rounded-lg font-semibold text-amber-300 hover:text-white transition">PP2</button>
+        </div>
+
+        <!-- Sélecteur de date de départ (par défaut Aujourd'hui, modifiable pour simuler ex: 14 décembre) -->
+        <div class="hide-in-tv flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1 text-xs" title="Date de départ du planning (par défaut : date d'aujourd'hui)">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="text-slate-400 hidden xl:inline">Départ J0 :</span>
+          <input id="anchor-date-input" type="date" class="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer text-xs" />
+          <button id="btn-reset-today" type="button" class="text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 font-semibold" title="Revenir à la date du jour réelle">Auj.</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BANDEAU NOTIFICATION TEMPS RÉEL (Apparaît lors d'un nouvel import) -->
+    <div id="realtime-toast" class="hidden fixed bottom-5 right-5 z-40 bg-slate-900/95 border-2 border-cyan-400 shadow-2xl shadow-cyan-500/25 rounded-2xl px-4 py-3 flex items-center gap-3 max-w-md">
+      <div class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0">
+        <i data-lucide="sparkles" class="w-5 h-5 text-cyan-300"></i>
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">Mise à jour en direct</div>
+        <div id="realtime-toast-text" class="text-sm font-semibold text-white">Nouveau chantier importé sur le planning</div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- COEUR DU PLANNING GANTT ANIMÉ (COLONNE GAUCHE FIXE + 7 JOURS PLEINS)-->
+    <!-- =================================================================== -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-slate950 relative">
+
+      <!-- EN-TÊTE DU TABLEAU GANTT (Jours) -->
+      <div class="flex border-b border-slate-800 bg-slate-900/90 shrink-0 select-none">
+        <!-- En-tête Colonne Fixe Gauche (Chantier / Site / Zone / Lot) -->
+        <div id="left-col-header" class="w-64 sm:w-72 lg:w-80 xl:w-96 shrink-0 border-r border-slate-800 px-4 py-3 flex items-center justify-between bg-slate-900 z-10">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Opérations & Chantiers</div>
+            <div id="anim-status-subtitle" class="text-[11px] text-cyan-400 font-medium mt-0.5">Affichage : 7 jours visibles • Balayage 1 mois</div>
+          </div>
+          <span id="visible-window-pill" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">J -> J+7</span>
+        </div>
+
+        <!-- Fenêtre Viewport Calendrier (Affiche exactement 7 jours à l'instant T) -->
+        <div id="calendar-header-viewport" class="flex-1 overflow-hidden relative">
+          <div id="calendar-header-track" class="gpu-track flex h-full">
+            <!-- Généré dynamiquement : 32 colonnes de jours (J0 à J+31) -->
+          </div>
+        </div>
+      </div>
+
+      <!-- CORPS DU PLANNING GANTT (Lignes des travaux) -->
+      <div id="gantt-body-scroll" class="flex-1 overflow-y-auto overflow-x-hidden relative">
+        <div id="gantt-rows-container" class="min-h-full flex flex-col divide-y divide-slate-800/70">
+          <!-- Généré dynamiquement -->
+        </div>
+
+        <!-- État vide si aucun chantier sur le filtre -->
+        <div id="empty-state" class="hidden h-full min-h-[320px] flex flex-col items-center justify-center p-8 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4">
+            <i data-lucide="clipboard-list" class="w-8 h-8 text-slate-500"></i>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-1">Aucun chantier planifié sur cette sélection</h3>
+          <p class="text-sm text-slate-400 max-w-md mb-5">Importez une nouvelle opération de travaux ou chargez les exemples de démonstration pour visualiser le planning animé.</p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="btn-empty-add" type="button" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Importer un chantier</span>
+            </button>
+            <button id="btn-restore-demos" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="database" class="w-4 h-4 text-cyan-400"></i>
+              <span>Charger 5 chantiers exemples</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LÉGENDE BASSE HAUTE LISIBILITÉ POUR LA SALLE DE PAUSE -->
+      <footer class="bg-slate-900/95 border-t border-slate-800 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 z-10">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <span class="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Légende :</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>
+            <span class="text-slate-200 font-semibold">Site PP1</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
+            <span class="text-slate-200 font-semibold">Site PP2</span>
+          </span>
+          <span class="text-slate-700">|</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">PdP Annuel</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 text-[10px] font-bold">PdP Simplifié</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40 text-[10px] font-bold">⚠ Observations</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+          <span id="phase-indicator" class="text-cyan-300 font-semibold">Cycle automatique actif</span>
+          <button id="btn-seed-reset" type="button" class="hide-in-tv hidden underline hover:text-slate-200">Réinitialiser démo</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1 : FORMULAIRE D'IMPORT / ÉDITION DE TRAVAUX                    -->
+  <!-- ===================================================================== -->
+  <div id="work-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- En-tête modal -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/95">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
+            <i data-lucide="hammer" class="w-5 h-5 text-blue-400"></i>
+          </div>
+          <div>
+            <h2 id="work-modal-title" class="text-base sm:text-lg font-bold text-white">Importer une opération de travaux</h2>
+            <p class="text-xs text-slate-400">Apparaît immédiatement sur l'écran partagé de la salle de pause</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-work-modal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Corps du formulaire -->
+      <form id="work-form" class="p-6 overflow-y-auto space-y-5">
+        <input type="hidden" id="work-id" value="" />
+
+        <!-- Ligne 1 : Objet des travaux + Site -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label for="f-objet" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Objet des travaux <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-objet" type="text" required placeholder="Ex: Remplacement variateur CTA, Relamping LED couloir..."
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Site concerné <span class="text-rose-400">*</span>
+            </label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-700">
+              <label class="cursor-pointer">
+                <input type="radio" name="f-site" value="PP1" checked class="peer sr-only" />
+                <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-blue-600 peer-checked:text-white transition">PP1</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="f-site" value="PP2" class="peer sr-only" />
+                <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-amber-500 peer-checked:text-slate-950 transition">PP2</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="f-site" value="PP1 & PP2" class="peer sr-only" />
+                <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-cyan-500 peer-checked:text-slate-950 transition">PP1+2</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ligne 2 : Étage ou Zone + Lot des travaux -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="f-zone" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Étage ou Zone <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-zone" type="text" required placeholder="Ex: RDC Hall, Étage 2 Aile Nord, Sous-sol -1, Toiture..."
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label for="f-lot" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Lot des travaux <span class="text-rose-400">*</span>
+            </label>
+            <select id="f-lot" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="CVC / Climatisation">CVC / Climatisation</option>
+              <option value="Électricité / CFO-CFA">Électricité / CFO-CFA</option>
+              <option value="Plomberie / Sanitaire">Plomberie / Sanitaire</option>
+              <option value="Sécurité Incendie / SSI">Sécurité Incendie / SSI</option>
+              <option value="Serrurerie / Métallerie">Serrurerie / Métallerie</option>
+              <option value="Menuiserie / Agencement">Menuiserie / Agencement</option>
+              <option value="Ascenseurs / Levage">Ascenseurs / Levage</option>
+              <option value="Peinture / Sols">Peinture / Sols</option>
+              <option value="Gros Œuvre / Structure">Gros Œuvre / Structure</option>
+              <option value="AUTRE">Autre lot (saisie libre)...</option>
+            </select>
+            <input id="f-lot-custom" type="text" placeholder="Précisez l'intitulé du lot..."
+              class="hidden mt-2 w-full px-3.5 py-2 bg-slate-950 border border-blue-500/60 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Ligne 3 : Personne qui suit + Entreprise + Bureau de contrôle -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="f-pilote" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Personne qui suit les travaux <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-pilote" type="text" required placeholder="Ex: Marc L., Sophie D."
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label for="f-entreprise" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Entreprise intervenante <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-entreprise" type="text" required placeholder="Ex: Engie Solutions, Spie, Kone..."
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label for="f-bc" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Bureau de contrôle
+            </label>
+            <input id="f-bc" type="text" list="bc-suggestions" placeholder="Aucun, Apave, Socotec..."
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <datalist id="bc-suggestions">
+              <option value="Aucun"></option>
+              <option value="Apave"></option>
+              <option value="Socotec"></option>
+              <option value="Bureau Veritas"></option>
+              <option value="Qualiconsult"></option>
+              <option value="Dekra"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Ligne 4 : Dates de début et de fin -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+          <div>
+            <label for="f-debut" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Date de début <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-debut" type="date" required
+              class="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label for="f-fin" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Date de fin (incluse) <span class="text-rose-400">*</span>
+            </label>
+            <input id="f-fin" type="date" required
+              class="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+          <p id="date-error-msg" class="hidden sm:col-span-2 text-xs text-rose-400 font-semibold">La date de fin doit être égale ou postérieure à la date de début.</p>
+        </div>
+
+        <!-- Ligne 5 : Plan de Prévention (Oui -> Annuel / Simplifié | Non) + Cadre d'un Marché -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Bloc Plan de prévention -->
+          <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Plan de prévention <span class="text-rose-400">*</span></span>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-pdp" value="OUI" checked class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:text-emerald-300 peer-checked:border-emerald-500/50 transition">Oui</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-pdp" value="NON" class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-rose-500/20 peer-checked:text-rose-300 peer-checked:border-rose-500/50 transition">Non</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Sous-choix dynamique si Plan de Prévention = OUI -->
+            <div id="pdp-type-container" class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-xs text-slate-400 font-medium">Type de PdP :</span>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-pdp-type" value="Annuel" checked class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">Annuel</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-pdp-type" value="Simplifié" class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-purple-600 peer-checked:text-white transition">Simplifié</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloc Cadre d'un marché -->
+          <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 flex flex-col justify-center">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="block text-xs font-bold uppercase tracking-wider text-slate-300">Cadre d'un marché <span class="text-rose-400">*</span></span>
+                <span class="text-[11px] text-slate-400">Travaux réalisés sous marché actif ?</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-marche" value="OUI" checked class="peer sr-only" />
+                  <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-blue-600 peer-checked:text-white transition">Oui (Marché)</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="f-marche" value="NON" class="peer sr-only" />
+                  <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 peer-checked:bg-slate-700 peer-checked:text-slate-100 transition">Hors marché</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ligne 6 : Observations potentielles -->
+        <div>
+          <label for="f-observations" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Observations potentielles (coupures, bruit, accès, horaires décalés...)
+          </label>
+          <textarea id="f-observations" rows="2" placeholder="Ex: Coupure électrique prévue de 07h00 à 08h30. Prévenir l'accueil PP1..."
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <!-- Boutons validation -->
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+          <button type="button" id="btn-cancel-work" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+            Annuler
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-sm font-bold shadow-lg shadow-blue-600/25 flex items-center gap-2 transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span id="work-submit-label">Publier sur le planning</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2 : FICHE DÉTAILLÉE D'UN CHANTIER (AU CLIC SUR UNE BARRE)       -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-start justify-between gap-3">
+        <div>
+          <div id="detail-badges" class="flex flex-wrap items-center gap-2 mb-2"></div>
+          <h3 id="detail-title" class="text-lg font-extrabold text-white">Détail du chantier</h3>
+        </div>
+        <button type="button" id="btn-close-detail" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="detail-body" class="p-6 space-y-4 text-sm"></div>
+
+      <div class="px-6 py-4 bg-slate-950/70 border-t border-slate-800 flex items-center justify-between">
+        <div id="detail-admin-actions" class="flex items-center gap-2">
+          <button type="button" id="btn-edit-work" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span>Modifier</span>
+          </button>
+          <button type="button" id="btn-delete-work" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Supprimer</span>
+          </button>
+        </div>
+        <button type="button" id="btn-close-detail-bottom" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+          Fermer & reprendre l'animation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3 : GESTION DES LOGINS COLLÈGUES (PROFIL ADMIN UNIQUEMENT)      -->
+  <!-- ===================================================================== -->
+  <div id="users-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Gestion des accès & Logins personnalisés</h3>
+            <p class="text-xs text-slate-400">Créez des identifiants dédiés pour les membres de votre équipe ou écrans TV</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-users-modal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <!-- Formulaire création d'un nouvel utilisateur -->
+        <form id="add-user-form" class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Identifiant</label>
+            <input id="nu-username" type="text" required placeholder="ex: m.dupont"
+              class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mot de passe</label>
+            <input id="nu-password" type="text" required placeholder="ex: chantier75"
+              class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Rôle</label>
+            <select id="nu-role" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-400">
+              <option value="editor">Équipe (Ajout/Modif travaux)</option>
+              <option value="tv">Écran TV (Lecture seule)</option>
+              <option value="admin">Administrateur complet</option>
+            </select>
+          </div>
+          <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Créer le login</span>
+          </button>
+        </form>
+
+        <!-- Liste des comptes actifs -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Comptes autorisés à se connecter</h4>
+          <div id="users-list-container" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT PRINCIPAL : FIREBASE TEMPS RÉEL + MOTEUR D'ANIMATION GANTT     -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================================
+       1. CONFIGURATION FIREBASE POUR VOTRE HÉBERGEUR WEB
+       - Dans cet environnement de prévisualisation, __firebase_config est injecté automatiquement.
+       - Pour uploader ce fichier sur votre propre hébergeur (OVH, Hostinger, Ionos, Netlify...),
+         collez simplement vos clés Firebase gratuites dans CUSTOM_FIREBASE_CONFIG ci-dessous.
+       - Si aucune clé n'est renseignée sur un hébergeur statique, l'application bascule
+         automatiquement en mode autonome multi-onglets (BroadcastChannel + stockage local)
+         afin qu'elle fonctionne immédiatement sans erreur !
+       ========================================================================= */
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // Comptes initiaux garantis fonctionnels immédiatement
+    const DEFAULT_ACCOUNTS = [
+      { id: "u_admin", username: "admin", pass: "travaux2026", role: "admin", label: "Administrateur Travaux", builtin: true },
+      { id: "u_equipe", username: "equipe", pass: "chantier2026", role: "editor", label: "Équipe Technique", builtin: true },
+      { id: "u_tv", username: "salledepause", pass: "ecran2026", role: "tv", label: "Écran Salle de Pause", builtin: true }
+    ];
+
+    // Couleurs visuelles par Lot de travaux
+    const LOT_STYLES = {
+      "CVC / Climatisation":     { bg: "from-sky-600/90 to-cyan-600/90", border: "border-cyan-300/60", badge: "bg-cyan-500/20 text-cyan-200 border-cyan-400/40" },
+      "Électricité / CFO-CFA":   { bg: "from-amber-600/90 to-yellow-600/90", border: "border-amber-300/60", badge: "bg-amber-500/20 text-amber-200 border-amber-400/40" },
+      "Plomberie / Sanitaire":   { bg: "from-blue-600/90 to-indigo-600/90", border: "border-blue-300/60", badge: "bg-blue-500/20 text-blue-200 border-blue-400/40" },
+      "Sécurité Incendie / SSI": { bg: "from-rose-600/90 to-red-600/90", border: "border-rose-300/60", badge: "bg-rose-500/20 text-rose-200 border-rose-400/40" },
+      "Serrurerie / Métallerie": { bg: "from-slate-600/95 to-zinc-600/95", border: "border-slate-300/60", badge: "bg-slate-500/25 text-slate-200 border-slate-400/40" },
+      "Menuiserie / Agencement": { bg: "from-orange-600/90 to-amber-700/90", border: "border-orange-300/60", badge: "bg-orange-500/20 text-orange-200 border-orange-400/40" },
+      "Ascenseurs / Levage":     { bg: "from-violet-600/90 to-purple-600/90", border: "border-violet-300/60", badge: "bg-violet-500/20 text-violet-200 border-violet-400/40" },
+      "Peinture / Sols":         { bg: "from-teal-600/90 to-emerald-600/90", border: "border-teal-300/60", badge: "bg-teal-500/20 text-teal-200 border-teal-400/40" },
+      "Gros Œuvre / Structure":  { bg: "from-stone-600/95 to-neutral-700/95", border: "border-stone-300/60", badge: "bg-stone-500/25 text-stone-200 border-stone-400/40" }
+    };
+    const DEFAULT_LOT_STYLE = { bg: "from-indigo-600/90 to-blue-700/90", border: "border-indigo-300/60", badge: "bg-indigo-500/20 text-indigo-200 border-indigo-400/40" };
+
+    /* =========================================================================
+       2. UTILITAIRES DE DATES (32 JOURS GLISSANTS = ~1 MOIS, EX: 14 DÉC -> 14 JANV)
+       ========================================================================= */
+    const TOTAL_DAYS = 32;   // De J0 (ex: 14 déc) à J+31 (ex: 14 janv) inclus = 32 colonnes
+    const VISIBLE_DAYS = 7;  // Exactement 1 semaine pleine affichée à l'écran à l'instant T
+
+    function toISODate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseISODate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function addDays(dateObj, days) {
+      const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    }
+
+    function diffDays(dateA, dateB) {
+      const utcA = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
+      const utcB = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
+      return Math.round((utcB - utcA) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatShortFR(dateObj) {
+      return dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    }
+
+    function formatFullFR(dateObj) {
+      return dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    /* =========================================================================
+       3. ÉTAT GLOBAL DE L'APPLICATION
+       ========================================================================= */
+    const todayReal = new Date();
+    todayReal.setHours(0, 0, 0, 0);
+
+    const state = {
+      currentUser: null,            // Utilisateur connecté { username, role, label }
+      anchorDate: new Date(todayReal), // Date de départ du planning (aujourd'hui par défaut)
+      siteFilter: 'ALL',            // 'ALL' | 'PP1' | 'PP2'
+      tvMode: false,
+      works: [],                    // Liste des chantiers synchronisés
+      users: [...DEFAULT_ACCOUNTS], // Comptes utilisateurs synchronisés
+      recentIds: new Set(),         // Pour illuminer les nouveaux travaux importés en direct
+      initialLoadDone: false,
+      selectedWorkId: null,
+
+      // Paramètres du moteur d'animation horizontal (boucle 4 semaines)
+      anim: {
+        playing: true,
+        pausedByModal: false,
+        sweepDuration: 22000,       // Durée de balayage 14 déc -> 14 janv (ms)
+        pauseStartDuration: 3500,   // Pause sur la Semaine 1 au départ (ms)
+        pauseEndDuration: 3500,     // Pause à la fin du mois (ms)
+        rewindDuration: 2500,       // Retour fluide vers la date du jour (ms)
+        phase: 'PAUSE_START',       // 'PAUSE_START' | 'SWEEP' | 'PAUSE_END' | 'REWIND'
+        phaseElapsed: 0,
+        progress: 0,                // 0.0 (Semaine 1 / J0) -> 1.0 (Fin du mois / J+31)
+        lastTimestamp: null,
+        dayColWidth: 140,           // Calculé dynamiquement pour afficher exactement 7 jours
+        maxTranslatePx: 0,
+        verticalDir: 1,             // Auto-scroll vertical doux en mode TV si beaucoup de lignes
+        verticalPos: 0
+      }
+    };
+
+    /* =========================================================================
+       4. GÉNÉRATION DES 5 CHANTIERS DE DÉMONSTRATION RÉALISTES (J0 -> J+31)
+       ========================================================================= */
+    function buildDemoWorks(baseDate) {
+      return [
+        {
+          id: "demo_1",
+          objet: "Remplacement variateur CTA & équilibrage réseau",
+          site: "PP1",
+          zone: "Toiture Technique / Niv. 4",
+          lot: "CVC / Climatisation",
+          pilote: "Marc Lefèvre",
+          debut: toISODate(addDays(baseDate, 0)),
+          fin: toISODate(addDays(baseDate, 5)),
+          pdp: true,
+          pdpType: "Annuel",
+          marche: true,
+          entreprise: "Engie Solutions",
+          bureauControle: "Apave",
+          observations: "Arrêt ventilation zone Nord entre 06h30 et 08h00 le premier jour.",
+          createdAt: Date.now() - 50000
+        },
+        {
+          id: "demo_2",
+          objet: "Relamping LED couloirs & remplacement BAES",
+          site: "PP2",
+          zone: "Étage 2 — Ailes Est & Ouest",
+          lot: "Électricité / CFO-CFA",
+          pilote: "Sophie Durand",
+          debut: toISODate(addDays(baseDate, 3)),
+          fin: toISODate(addDays(baseDate, 11)),
+          pdp: true,
+          pdpType: "Annuel",
+          marche: true,
+          entreprise: "Spie Tertiaire",
+          bureauControle: "Socotec",
+          observations: "Intervention en site occupé sur escabeaux sécurisés, balisage mobile.",
+          createdAt: Date.now() - 40000
+        },
+        {
+          id: "demo_3",
+          objet: "Essais annuels asservissements SSI & clapets coupe-feu",
+          site: "PP1 & PP2",
+          zone: "Tous niveaux / Locaux techniques",
+          lot: "Sécurité Incendie / SSI",
+          pilote: "Karim Benali",
+          debut: toISODate(addDays(baseDate, 9)),
+          fin: toISODate(addDays(baseDate, 15)),
+          pdp: true,
+          pdpType: "Simplifié",
+          marche: true,
+          entreprise: "Chubb Sécurité",
+          bureauControle: "Bureau Veritas",
+          observations: "Tests sirènes flash prévus mercredi entre 12h30 et 13h15 (information diffusée).",
+          createdAt: Date.now() - 30000
+        },
+        {
+          id: "demo_4",
+          objet: "Réfection étanchéité colonnes montantes & vannes d'arrêt",
+          site: "PP1",
+          zone: "Sous-sol -1 / Galerie technique",
+          lot: "Plomberie / Sanitaire",
+          pilote: "Marc Lefèvre",
+          debut: toISODate(addDays(baseDate, 16)),
+          fin: toISODate(addDays(baseDate, 23)),
+          pdp: false,
+          pdpType: "",
+          marche: false,
+          entreprise: " Sanitherm Pro",
+          bureauControle: "Aucun",
+          observations: "Coupure d'eau sanitaire 1h le jeudi matin sur sanitaires RDC.",
+          createdAt: Date.now() - 20000
+        },
+        {
+          id: "demo_5",
+          objet: "Modernisation motorisation portes automatiques sas entrée",
+          site: "PP2",
+          zone: "RDC — Hall d'accueil principal",
+          lot: "Serrurerie / Métallerie",
+          pilote: "Julie Moreau",
+          debut: toISODate(addDays(baseDate, 22)),
+          fin: toISODate(addDays(baseDate, 30)),
+          pdp: true,
+          pdpType: "Simplifié",
+          marche: false,
+          entreprise: "Assa Abloy Entrance",
+          bureauControle: "Qualiconsult",
+          observations: "Maintien d'un couloir piéton sécurisé pendant toute la durée des travaux.",
+          createdAt: Date.now() - 10000
+        }
+      ];
+    }
+
+    /* =========================================================================
+       5. COUCHE DE PERSISTANCE TEMPS RÉEL (FIRESTORE OU FALLBACK AUTONOME)
+       ========================================================================= */
+    let useFirestore = false;
+    let db = null;
+    let auth = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'planning-travaux-pp1-pp2';
+    let broadcastChannel = null;
+
+    const SESSION_MEM_KEY = 'planning_travaux_saved_session_v1';
+    const FALLBACK_WORKS_KEY = 'planning_travaux_works_v1';
+    const FALLBACK_USERS_KEY = 'planning_travaux_users_v1';
+
+    async function initBackend() {
+      let resolvedConfig = null;
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          resolvedConfig = JSON.parse(__firebase_config);
+        } catch (e) {
+          resolvedConfig = null;
+        }
+      } else if (CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId) {
+        resolvedConfig = CUSTOM_FIREBASE_CONFIG;
+      }
+
+      if (resolvedConfig) {
+        try {
+          const app = initializeApp(resolvedConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          // Authentification préalable obligatoire (Règle 3)
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          useFirestore = true;
+          updateSyncBadge(true, "LIVE CLOUD");
+          subscribeFirestoreCollections();
+          return;
+        } catch (err) {
+          console.warn("Bascule vers le mode synchronisé local :", err);
+        }
+      }
+
+      // Mode Autonome Multi-Onglets (si uploadé sur un hébergeur sans clés Firebase configurées)
+      useFirestore = false;
+      updateSyncBadge(true, "LIVE LOCAL");
+      initLocalFallback();
+    }
+
+    function updateSyncBadge(online, text) {
+      const badgeText = document.getElementById('sync-badge-text');
+      if (badgeText) badgeText.textContent = text;
+    }
+
+    function subscribeFirestoreCollections() {
+      if (!auth.currentUser) return;
+
+      const worksCol = collection(db, 'artifacts', appId, 'public', 'data', 'travaux_items');
+      const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'app_users');
+
+      // Écoute temps réel des travaux
+      onSnapshot(
+        worksCol,
+        async (snapshot) => {
+          if (snapshot.empty && !state.initialLoadDone) {
+            state.initialLoadDone = true;
+            const demos = buildDemoWorks(state.anchorDate);
+            for (const item of demos) {
+              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', item.id), item);
+            }
+            return;
+          }
+
+          const incoming = [];
+          snapshot.docChanges().forEach((change) => {
+            if (state.initialLoadDone && (change.type === 'added' || change.type === 'modified')) {
+              const data = change.doc.data();
+              triggerRealtimeNotification(data, change.type);
+            }
+          });
+
+          snapshot.forEach((d) => incoming.push(d.data()));
+          incoming.sort((a, b) => (a.debut || '').localeCompare(b.debut || ''));
+          state.works = incoming;
+          state.initialLoadDone = true;
+          renderAll();
+        },
+        (err) => {
+          console.error("Erreur écoute travaux Firestore :", err);
+        }
+      );
+
+      // Écoute temps réel des logins personnalisés
+      onSnapshot(
+        usersCol,
+        async (snapshot) => {
+          const customUsers = [];
+          snapshot.forEach((d) => customUsers.push(d.data()));
+
+          // Fusionner avec les 3 comptes par défaut garantis
+          const merged = [...DEFAULT_ACCOUNTS];
+          customUsers.forEach((cu) => {
+            if (!merged.some((def) => def.username.toLowerCase() === (cu.username || '').toLowerCase())) {
+              merged.push(cu);
+            }
+          });
+          state.users = merged;
+          renderUsersList();
+        },
+        (err) => {
+          console.error("Erreur écoute utilisateurs Firestore :", err);
+        }
+      );
+    }
+
+    function initLocalFallback() {
+      try {
+        const rawWorks = window.localStorage.getItem(FALLBACK_WORKS_KEY);
+        if (rawWorks) {
+          state.works = JSON.parse(rawWorks);
+        } else {
+          state.works = buildDemoWorks(state.anchorDate);
+          window.localStorage.setItem(FALLBACK_WORKS_KEY, JSON.stringify(state.works));
+        }
+
+        const rawUsers = window.localStorage.getItem(FALLBACK_USERS_KEY);
+        if (rawUsers) {
+          const custom = JSON.parse(rawUsers);
+          state.users = [...DEFAULT_ACCOUNTS, ...custom.filter(u => !u.builtin)];
+        }
+      } catch (e) {
+        state.works = buildDemoWorks(state.anchorDate);
+      }
+
+      state.initialLoadDone = true;
+      renderAll();
+
+      if ('BroadcastChannel' in window) {
+        broadcastChannel = new BroadcastChannel('planning_travaux_live_channel');
+        broadcastChannel.onmessage = (ev) => {
+          if (ev.data?.type === 'WORKS_UPDATED') {
+            state.works = ev.data.works || [];
+            if (ev.data.latestItem) {
+              triggerRealtimeNotification(ev.data.latestItem, 'added');
+            }
+            renderAll();
+          } else if (ev.data?.type === 'USERS_UPDATED') {
+            state.users = ev.data.users || [...DEFAULT_ACCOUNTS];
+            renderUsersList();
+          }
+        };
+      }
+    }
+
+    async function saveWorkItem(workObj, isEdit = false) {
+      if (useFirestore && auth?.currentUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', workObj.id), workObj);
+      } else {
+        const idx = state.works.findIndex((w) => w.id === workObj.id);
+        if (idx >= 0) state.works[idx] = workObj;
+        else state.works.push(workObj);
+        state.works.sort((a, b) => (a.debut || '').localeCompare(b.debut || ''));
+        try { window.localStorage.setItem(FALLBACK_WORKS_KEY, JSON.stringify(state.works)); } catch (e) {}
+        triggerRealtimeNotification(workObj, isEdit ? 'modified' : 'added');
+        broadcastChannel?.postMessage({ type: 'WORKS_UPDATED', works: state.works, latestItem: workObj });
+        renderAll();
+      }
+    }
+
+    async function removeWorkItem(workId) {
+      if (useFirestore && auth?.currentUser) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', workId));
+      } else {
+        state.works = state.works.filter((w) => w.id !== workId);
+        try { window.localStorage.setItem(FALLBACK_WORKS_KEY, JSON.stringify(state.works)); } catch (e) {}
+        broadcastChannel?.postMessage({ type: 'WORKS_UPDATED', works: state.works });
+        renderAll();
+      }
+    }
+
+    async function resetDemoWorks() {
+      const demos = buildDemoWorks(state.anchorDate);
+      if (useFirestore && auth?.currentUser) {
+        for (const existing of state.works) {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', existing.id));
+        }
+        for (const item of demos) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', item.id), item);
+        }
+      } else {
+        state.works = demos;
+        try { window.localStorage.setItem(FALLBACK_WORKS_KEY, JSON.stringify(state.works)); } catch (e) {}
+        broadcastChannel?.postMessage({ type: 'WORKS_UPDATED', works: state.works });
+        renderAll();
+      }
+    }
+
+    async function addCustomUserAccount(newUser) {
+      if (useFirestore && auth?.currentUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', newUser.id), newUser);
+      } else {
+        state.users.push(newUser);
+        const customOnly = state.users.filter((u) => !u.builtin);
+        try { window.localStorage.setItem(FALLBACK_USERS_KEY, JSON.stringify(customOnly)); } catch (e) {}
+        broadcastChannel?.postMessage({ type: 'USERS_UPDATED', users: state.users });
+        renderUsersList();
+      }
+    }
+
+    async function deleteCustomUserAccount(userId) {
+      if (useFirestore && auth?.currentUser) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', userId));
+      } else {
+        state.users = state.users.filter((u) => u.id !== userId);
+        const customOnly = state.users.filter((u) => !u.builtin);
+        try { window.localStorage.setItem(FALLBACK_USERS_KEY, JSON.stringify(customOnly)); } catch (e) {}
+        broadcastChannel?.postMessage({ type: 'USERS_UPDATED', users: state.users });
+        renderUsersList();
+      }
+    }
+
+    /* =========================================================================
+       6. NOTIFICATION VISUELLE TEMPS RÉEL (FLASH NOUVEAU CHANTIER)
+       ========================================================================= */
+    let toastTimeout = null;
+    function triggerRealtimeNotification(item, changeType) {
+      if (!item || !item.id) return;
+      state.recentIds.add(item.id);
+      setTimeout(() => {
+        state.recentIds.delete(item.id);
+      }, 5500);
+
+      const toast = document.getElementById('realtime-toast');
+      const toastText = document.getElementById('realtime-toast-text');
+      if (toast && toastText) {
+        const prefix = changeType === 'modified' ? 'Chantier mis à jour' : 'Nouveau chantier importé';
+        toastText.textContent = `${prefix} : [${item.site}] ${item.objet}`;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 4800);
+      }
+    }
+
+    /* =========================================================================
+       7. RENDU DU CALENDRIER GANTT (32 JOURS GLISSANTS, 7 VISIBLES À L'INSTANT T)
+       ========================================================================= */
+    function measureAndSetupWidths() {
+      const viewport = document.getElementById('calendar-header-viewport');
+      if (!viewport) return;
+      const viewportWidth = viewport.clientWidth;
+      if (viewportWidth <= 0) return;
+
+      // Chaque jour occupe exactement 1/7ème de la zone visible !
+      state.anim.dayColWidth = viewportWidth / VISIBLE_DAYS;
+      const totalTrackWidth = state.anim.dayColWidth * TOTAL_DAYS;
+      state.anim.maxTranslatePx = Math.max(0, totalTrackWidth - viewportWidth);
+    }
+
+    function renderAll() {
+      measureAndSetupWidths();
+      renderHeaderDates();
+      renderCalendarHeader();
+      renderGanttRows();
+      updateStats();
+      applyTrackTransform();
+      lucide.createIcons();
+    }
+
+    function renderHeaderDates() {
+      const startD = state.anchorDate;
+      const endD = addDays(startD, TOTAL_DAYS - 1);
+
+      document.getElementById('header-date-range').textContent =
+        `Du ${formatFullFR(startD)} au ${formatFullFR(endD)} • 1 semaine affichée / balayage auto 4 semaines`;
+
+      document.getElementById('prog-start-label').textContent = formatShortFR(startD);
+      document.getElementById('prog-end-label').textContent = formatShortFR(endD);
+      document.getElementById('anchor-date-input').value = toISODate(startD);
+    }
+
+    function renderCalendarHeader() {
+      const track = document.getElementById('calendar-header-track');
+      if (!track) return;
+
+      const colW = state.anim.dayColWidth;
+      const todayISO = toISODate(todayReal);
+      const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+      const monthNames = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+
+      let html = '';
+      for (let i = 0; i < TOTAL_DAYS; i++) {
+        const d = addDays(state.anchorDate, i);
+        const iso = toISODate(d);
+        const dow = d.getDay();
+        const isWeekend = (dow === 0 || dow === 6);
+        const isToday = (iso === todayISO) || (i === 0 && iso === toISODate(state.anchorDate));
+        const isFirstOfMonth = d.getDate() === 1;
+
+        html += `
+          <div style="width:${colW}px" class="shrink-0 border-r border-slate-800/90 px-2 py-2.5 flex flex-col items-center justify-center relative ${isWeekend ? 'weekend-pattern text-slate-400' : 'bg-slate-900/60 text-slate-200'} ${isToday ? 'bg-emerald-950/40' : ''}">
+            ${isToday ? `<span class="absolute top-1 right-1.5 px-1.5 py-0.2 rounded bg-emerald-500 text-slate-950 text-[9px] font-extrabold uppercase tracking-tight">J0</span>` : ''}
+            ${isFirstOfMonth ? `<span class="absolute top-1 left-1.5 px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-[9px] font-bold uppercase">${monthNames[d.getMonth()]}</span>` : ''}
+            <span class="text-[11px] font-semibold uppercase tracking-wider ${isWeekend ? 'text-slate-500' : 'text-slate-400'}">${dayNames[dow]}</span>
+            <span class="text-lg sm:text-xl font-extrabold leading-tight ${isToday ? 'text-emerald-300' : isWeekend ? 'text-slate-400' : 'text-white'}">${String(d.getDate()).padStart(2, '0')}</span>
+            <span class="text-[11px] font-medium ${isToday ? 'text-emerald-400' : 'text-slate-400'}">${monthNames[d.getMonth()]}</span>
+          </div>
+        `;
+      }
+      track.style.width = `${colW * TOTAL_DAYS}px`;
+      track.innerHTML = html;
+    }
+
+    function getFilteredWorks() {
+      const windowStart = state.anchorDate;
+      const windowEnd = addDays(state.anchorDate, TOTAL_DAYS - 1);
+
+      return state.works.filter((w) => {
+        // Filtre par site
+        if (state.siteFilter === 'PP1' && w.site !== 'PP1' && w.site !== 'PP1 & PP2') return false;
+        if (state.siteFilter === 'PP2' && w.site !== 'PP2' && w.site !== 'PP1 & PP2') return false;
+
+        // Vérifier chevauchement avec la fenêtre glissante de 32 jours
+        const dStart = parseISODate(w.debut);
+        const dEnd = parseISODate(w.fin);
+        return dEnd >= windowStart && dStart <= windowEnd;
+      });
+    }
+
+    function getSiteBadgeHTML(site) {
+      if (site === 'PP1') {
+        return `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-500 text-white shadow-sm shadow-blue-500/30">PP1</span>`;
+      }
+      if (site === 'PP2') {
+        return `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/30">PP2</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-gradient-to-r from-blue-500 to-amber-500 text-white">PP1 & PP2</span>`;
+    }
+
+    function renderGanttRows() {
+      const container = document.getElementById('gantt-rows-container');
+      const emptyState = document.getElementById('empty-state');
+      if (!container || !emptyState) return;
+
+      const visibleWorks = getFilteredWorks();
+      if (visibleWorks.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      const colW = state.anim.dayColWidth;
+      const trackWidth = colW * TOTAL_DAYS;
+
+      // Pré-génération de la grille de fond (32 colonnes) identique pour chaque ligne
+      let gridBgHTML = '';
+      for (let i = 0; i < TOTAL_DAYS; i++) {
+        const d = addDays(state.anchorDate, i);
+        const dow = d.getDay();
+        const isWeekend = (dow === 0 || dow === 6);
+        const isAnchorToday = (i === 0);
+
+        gridBgHTML += `
+          <div style="width:${colW}px" class="shrink-0 h-full border-r border-slate-800/60 relative ${isWeekend ? 'weekend-pattern' : ''}">
+            ${isAnchorToday ? `<div class="absolute inset-y-0 left-0 w-1 bg-emerald-400/80 today-glow z-10"></div>` : ''}
+          </div>
+        `;
+      }
+
+      let rowsHTML = '';
+      visibleWorks.forEach((w) => {
+        const lotStyle = LOT_STYLES[w.lot] || DEFAULT_LOT_STYLE;
+        const dStart = parseISODate(w.debut);
+        const dEnd = parseISODate(w.fin);
+
+        // Calcul de la position exacte en jours par rapport à anchorDate (J0)
+        const rawStartIdx = diffDays(state.anchorDate, dStart);
+        const rawEndIdx = diffDays(state.anchorDate, dEnd);
+
+        const clampedStart = Math.max(0, rawStartIdx);
+        const clampedEnd = Math.min(TOTAL_DAYS - 1, rawEndIdx);
+        const spanDays = Math.max(1, clampedEnd - clampedStart + 1);
+
+        const barLeftPx = clampedStart * colW + 6;
+        const barWidthPx = Math.max(colW - 12, spanDays * colW - 12);
+
+        const isNew = state.recentIds.has(w.id);
+        const hasObs = Boolean(w.observations && w.observations.trim().length > 0);
+        const hasBC = Boolean(w.bureauControle && w.bureauControle.trim() !== '' && w.bureauControle.toLowerCase() !== 'aucun');
+
+        // Badge Plan de Prévention
+        let pdpBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-950/60 text-slate-300 border border-slate-400/30 text-[10px] font-bold whitespace-nowrap">Sans PdP</span>`;
+        if (w.pdp) {
+          if (w.pdpType === 'Simplifié') {
+            pdpBadge = `<span class="px-2 py-0.5 rounded-md bg-purple-950/80 text-purple-200 border border-purple-300/50 text-[10px] font-bold whitespace-nowrap">PdP Simplifié</span>`;
+          } else {
+            pdpBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-950/80 text-emerald-200 border border-emerald-300/50 text-[10px] font-bold whitespace-nowrap">PdP Annuel</span>`;
+          }
+        }
+
+        const marcheBadge = w.marche
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-950/60 text-cyan-200 border border-cyan-300/40 text-[10px] font-bold whitespace-nowrap">Marché</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-slate-950/60 text-slate-300 border border-slate-400/30 text-[10px] font-bold whitespace-nowrap">Hors marché</span>`;
+
+        rowsHTML += `
+          <div class="row-height-item flex min-h-[82px] hover:bg-slate-900/40 transition group">
+            <!-- Colonne Fixe Gauche : Identification immédiate du chantier -->
+            <div data-work-id="${w.id}" class="work-clickable w-64 sm:w-72 lg:w-80 xl:w-96 shrink-0 border-r border-slate-800 px-4 py-2.5 bg-slate-900/90 group-hover:bg-slate-900 flex flex-col justify-center cursor-pointer z-10">
+              <div class="flex items-center gap-2 mb-1">
+                ${getSiteBadgeHTML(w.site)}
+                <span class="text-xs font-semibold text-slate-300 truncate">${escapeHTML(w.zone)}</span>
+                <span class="ml-auto px-2 py-0.5 rounded text-[10px] font-bold border ${lotStyle.badge} truncate max-w-[125px]">${escapeHTML(w.lot)}</span>
+              </div>
+              <div class="text-sm font-bold text-white leading-snug line-clamp-1" title="${escapeHTML(w.objet)}">
+                ${escapeHTML(w.objet)}
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                <span class="truncate font-medium text-slate-300">${escapeHTML(w.entreprise)}</span>
+                <span class="whitespace-nowrap text-slate-400">Suivi : <strong class="text-slate-200">${escapeHTML(w.pilote)}</strong></span>
+              </div>
+            </div>
+
+            <!-- Zone Calendrier Mobile (synchronisée à 60fps avec l'en-tête) -->
+            <div class="flex-1 overflow-hidden relative">
+              <div class="gantt-row-track gpu-track flex h-full relative" style="width:${trackWidth}px">
+                ${gridBgHTML}
+
+                <!-- Barre du chantier positionnée sur ses dates exactes -->
+                <div data-work-id="${w.id}"
+                  style="left:${barLeftPx}px; width:${barWidthPx}px;"
+                  class="work-clickable absolute top-2.5 bottom-2.5 rounded-xl bg-gradient-to-r ${lotStyle.bg} border-2 ${lotStyle.border} shadow-lg px-3.5 py-1.5 flex flex-col justify-center cursor-pointer hover:brightness-110 transition ${isNew ? 'new-work-flash' : ''}">
+
+                  <div class="flex items-center justify-between gap-2 overflow-hidden">
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${hasObs ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold shrink-0" title="Observations importantes">⚠ OBS</span>` : ''}
+                      <span class="text-xs sm:text-sm font-extrabold text-white truncate drop-shadow-sm">${escapeHTML(w.objet)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${pdpBadge}
+                      ${marcheBadge}
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-3 text-[11px] text-white/90 font-medium mt-0.5 overflow-hidden">
+                    <span class="truncate">
+                      <strong>${escapeHTML(w.entreprise)}</strong> • Pilote : ${escapeHTML(w.pilote)}
+                      ${hasBC ? ` • BC : <span class="underline decoration-white/60">${escapeHTML(w.bureauControle)}</span>` : ''}
+                    </span>
+                    <span class="text-[10px] font-bold bg-slate-950/45 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                      ${formatShortFR(dStart)} → ${formatShortFR(dEnd)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = rowsHTML;
+
+      // Attacher l'ouverture de la fiche détaillée au clic sur n'importe quelle ligne ou barre
+      container.querySelectorAll('.work-clickable').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = el.getAttribute('data-work-id');
+          openWorkDetailModal(id);
+        });
+      });
+    }
+
+    function updateStats() {
+      const active = getFilteredWorks();
+      const allInWindow = state.works.filter((w) => {
+        const dStart = parseISODate(w.debut);
+        const dEnd = parseISODate(w.fin);
+        return dEnd >= state.anchorDate && dStart <= addDays(state.anchorDate, TOTAL_DAYS - 1);
+      });
+
+      const pp1Count = allInWindow.filter((w) => w.site === 'PP1' || w.site === 'PP1 & PP2').length;
+      const pp2Count = allInWindow.filter((w) => w.site === 'PP2' || w.site === 'PP1 & PP2').length;
+
+      document.getElementById('stat-total').textContent = active.length;
+      document.getElementById('stat-pp1').textContent = pp1Count;
+      document.getElementById('stat-pp2').textContent = pp2Count;
+    }
+
+    /* =========================================================================
+       8. MOTEUR D'ANIMATION CONTINU EN BOUCLE (14 DÉC -> 14 JANV -> RETOUR DOUX)
+       ========================================================================= */
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function applyTrackTransform() {
+      const offsetPx = -state.anim.progress * state.anim.maxTranslatePx;
+      const transformValue = `translate3d(${offsetPx.toFixed(2)}px, 0, 0)`;
+
+      const headerTrack = document.getElementById('calendar-header-track');
+      if (headerTrack) headerTrack.style.transform = transformValue;
+
+      const rowTracks = document.getElementsByClassName('gantt-row-track');
+      for (let i = 0; i < rowTracks.length; i++) {
+        rowTracks[i].style.transform = transformValue;
+      }
+
+      // Mise à jour de l'indicateur de progression et de la semaine active
+      const thumb = document.getElementById('timeline-thumb');
+      if (thumb) {
+        const thumbWidthPct = (VISIBLE_DAYS / TOTAL_DAYS) * 100;
+        const maxLeftPct = 100 - thumbWidthPct;
+        thumb.style.width = `${thumbWidthPct}%`;
+        thumb.style.left = `${(state.anim.progress * maxLeftPct).toFixed(2)}%`;
+      }
+
+      // Calcul des dates actuellement affichées à l'écran (fenêtre de 7 jours)
+      const currentStartDayOffset = Math.round(state.anim.progress * (TOTAL_DAYS - VISIBLE_DAYS));
+      const visStart = addDays(state.anchorDate, currentStartDayOffset);
+      const visEnd = addDays(visStart, VISIBLE_DAYS - 1);
+
+      const pill = document.getElementById('visible-window-pill');
+      if (pill) {
+        pill.textContent = `${formatShortFR(visStart)} → ${formatShortFR(visEnd)}`;
+      }
+
+      // Mise en surbrillance du bouton Semaine 1 / 2 / 3 / 4 correspondant
+      const activeWeekIdx = Math.min(3, Math.floor(state.anim.progress * 3.99));
+      document.querySelectorAll('.week-jump-btn').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-jump-week'));
+        if (idx === activeWeekIdx) {
+          btn.className = 'week-jump-btn px-2.5 py-1 rounded-lg font-semibold text-white bg-blue-600 transition';
+        } else {
+          btn.className = 'week-jump-btn px-2.5 py-1 rounded-lg font-medium text-slate-300 hover:text-white transition';
+        }
+      });
+    }
+
+    function updatePhaseText() {
+      const el = document.getElementById('phase-indicator');
+      if (!el) return;
+      if (!state.anim.playing || state.anim.pausedByModal) {
+        el.textContent = "Animation en pause manuelle";
+        return;
+      }
+      switch (state.anim.phase) {
+        case 'PAUSE_START':
+          el.textContent = `Semaine actuelle (${formatShortFR(state.anchorDate)}) • Départ imminent...`;
+          break;
+        case 'SWEEP':
+          el.textContent = "Balayage fluide des 4 semaines en cours...";
+          break;
+        case 'PAUSE_END':
+          el.textContent = `Fin de fenêtre (+1 mois) • Retour imminent...`;
+          break;
+        case 'REWIND':
+          el.textContent = `Retour fluide vers le ${formatShortFR(state.anchorDate)}...`;
+          break;
+      }
+    }
+
+    function animationFrameLoop(timestamp) {
+      if (state.anim.lastTimestamp === null) {
+        state.anim.lastTimestamp = timestamp;
+      }
+      const dt = Math.min(100, timestamp - state.anim.lastTimestamp);
+      state.anim.lastTimestamp = timestamp;
+
+      if (state.anim.playing && !state.anim.pausedByModal) {
+        state.anim.phaseElapsed += dt;
+
+        if (state.anim.phase === 'PAUSE_START') {
+          state.anim.progress = 0;
+          if (state.anim.phaseElapsed >= state.anim.pauseStartDuration) {
+            state.anim.phase = 'SWEEP';
+            state.anim.phaseElapsed = 0;
+          }
+        } else if (state.anim.phase === 'SWEEP') {
+          const raw = Math.min(1, state.anim.phaseElapsed / state.anim.sweepDuration);
+          state.anim.progress = raw;
+          if (raw >= 1) {
+            state.anim.phase = 'PAUSE_END';
+            state.anim.phaseElapsed = 0;
+          }
+        } else if (state.anim.phase === 'PAUSE_END') {
+          state.anim.progress = 1;
+          if (state.anim.phaseElapsed >= state.anim.pauseEndDuration) {
+            state.anim.phase = 'REWIND';
+            state.anim.phaseElapsed = 0;
+          }
+        } else if (state.anim.phase === 'REWIND') {
+          const raw = Math.min(1, state.anim.phaseElapsed / state.anim.rewindDuration);
+          state.anim.progress = 1 - easeInOutCubic(raw);
+          if (raw >= 1) {
+            state.anim.progress = 0;
+            state.anim.phase = 'PAUSE_START';
+            state.anim.phaseElapsed = 0;
+          }
+        }
+
+        applyTrackTransform();
+        updatePhaseText();
+
+        // En Mode TV Salle de Pause, si la liste dépasse verticalement l'écran, défilement vertical doux
+        if (state.tvMode) {
+          const scroller = document.getElementById('gantt-body-scroll');
+          if (scroller && scroller.scrollHeight > scroller.clientHeight + 10) {
+            const maxScrollTop = scroller.scrollHeight - scroller.clientHeight;
+            state.anim.verticalPos += state.anim.verticalDir * (dt * 0.018);
+            if (state.anim.verticalPos >= maxScrollTop) {
+              state.anim.verticalPos = maxScrollTop;
+              state.anim.verticalDir = -1;
+            } else if (state.anim.verticalPos <= 0) {
+              state.anim.verticalPos = 0;
+              state.anim.verticalDir = 1;
+            }
+            scroller.scrollTop = state.anim.verticalPos;
+          }
+        }
+      }
+
+      requestAnimationFrame(animationFrameLoop);
+    }
+
+    /* =========================================================================
+       9. AUTHENTIFICATION & RÔLES (ADMIN / ÉQUIPE / SALLE DE PAUSE)
+       ========================================================================= */
+    function applyUserRoleUI() {
+      const user = state.currentUser;
+      if (!user) return;
+
+      const btnAddWork = document.getElementById('btn-open-work-modal');
+      const btnManageUsers = document.getElementById('btn-open-users-modal');
+      const btnSeedReset = document.getElementById('btn-seed-reset');
+      const userBadge = document.getElementById('current-user-badge');
+      const btnEmptyAdd = document.getElementById('btn-empty-add');
+
+      userBadge.textContent = `${user.label || user.username}`;
+
+      if (user.role === 'admin') {
+        btnAddWork.classList.remove('hidden');
+        btnAddWork.classList.add('flex');
+        btnManageUsers.classList.remove('hidden');
+        btnManageUsers.classList.add('flex');
+        btnSeedReset.classList.remove('hidden');
+        btnEmptyAdd.classList.remove('hidden');
+      } else if (user.role === 'editor') {
+        btnAddWork.classList.remove('hidden');
+        btnAddWork.classList.add('flex');
+        btnManageUsers.classList.add('hidden');
+        btnManageUsers.classList.remove('flex');
+        btnSeedReset.classList.add('hidden');
+        btnEmptyAdd.classList.remove('hidden');
+      } else {
+        // Profil TV Salle de Pause : lecture seule + lancement direct haute lisibilité
+        btnAddWork.classList.add('hidden');
+        btnAddWork.classList.remove('flex');
+        btnManageUsers.classList.add('hidden');
+        btnManageUsers.classList.remove('flex');
+        btnSeedReset.classList.add('hidden');
+        btnEmptyAdd.classList.add('hidden');
+      }
+    }
+
+    function completeLogin(account, remember) {
+      state.currentUser = {
+        username: account.username,
+        role: account.role,
+        label: account.label || account.username
+      };
+
+      if (remember) {
+        try {
+          window.localStorage.setItem(SESSION_MEM_KEY, JSON.stringify(state.currentUser));
+        } catch (e) {}
+      }
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+
+      applyUserRoleUI();
+
+      // Si c'est le compte salledepause, activer d'emblée l'affichage épuré Mode TV
+      if (account.role === 'tv' && !state.tvMode) {
+        toggleTVMode(true);
+      }
+
+      setTimeout(() => {
+        renderAll();
+      }, 60);
+    }
+
+    function tryRestoreSavedSession() {
+      try {
+        const saved = window.localStorage.getItem(SESSION_MEM_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.username && parsed.role) {
+            completeLogin(parsed, false);
+          }
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       10. GESTION DES MODALES (IMPORT TRAVAUX / FICHE DÉTAIL / GESTION LOGINS)
+       ========================================================================= */
+    function openWorkModal(editItem = null) {
+      state.anim.pausedByModal = true;
+      updatePhaseText();
+
+      const modal = document.getElementById('work-modal');
+      const title = document.getElementById('work-modal-title');
+      const submitLabel = document.getElementById('work-submit-label');
+      const form = document.getElementById('work-form');
+      form.reset();
+      document.getElementById('date-error-msg').classList.add('hidden');
+      document.getElementById('f-lot-custom').classList.add('hidden');
+
+      if (editItem) {
+        title.textContent = "Modifier l'opération de travaux";
+        submitLabel.textContent = "Enregistrer les modifications";
+        document.getElementById('work-id').value = editItem.id;
+        document.getElementById('f-objet').value = editItem.objet || '';
+
+        const siteRadio = form.querySelector(`input[name="f-site"][value="${editItem.site}"]`);
+        if (siteRadio) siteRadio.checked = true;
+
+        document.getElementById('f-zone').value = editItem.zone || '';
+
+        const lotSelect = document.getElementById('f-lot');
+        const existsInSelect = Array.from(lotSelect.options).some((opt) => opt.value === editItem.lot);
+        if (existsInSelect) {
+          lotSelect.value = editItem.lot;
+        } else {
+          lotSelect.value = 'AUTRE';
+          const customInput = document.getElementById('f-lot-custom');
+          customInput.classList.remove('hidden');
+          customInput.value = editItem.lot || '';
+        }
+
+        document.getElementById('f-pilote').value = editItem.pilote || '';
+        document.getElementById('f-entreprise').value = editItem.entreprise || '';
+        document.getElementById('f-bc').value = editItem.bureauControle || '';
+        document.getElementById('f-debut').value = editItem.debut;
+        document.getElementById('f-fin').value = editItem.fin;
+
+        const pdpVal = editItem.pdp ? 'OUI' : 'NON';
+        const pdpRadio = form.querySelector(`input[name="f-pdp"][value="${pdpVal}"]`);
+        if (pdpRadio) pdpRadio.checked = true;
+
+        const pdpContainer = document.getElementById('pdp-type-container');
+        if (editItem.pdp) {
+          pdpContainer.classList.remove('hidden');
+          const typeRadio = form.querySelector(`input[name="f-pdp-type"][value="${editItem.pdpType || 'Annuel'}"]`);
+          if (typeRadio) typeRadio.checked = true;
+        } else {
+          pdpContainer.classList.add('hidden');
+        }
+
+        const marcheVal = editItem.marche ? 'OUI' : 'NON';
+        const marcheRadio = form.querySelector(`input[name="f-marche"][value="${marcheVal}"]`);
+        if (marcheRadio) marcheRadio.checked = true;
+
+        document.getElementById('f-observations').value = editItem.observations || '';
+      } else {
+        title.textContent = "Importer une opération de travaux";
+        submitLabel.textContent = "Publier sur le planning";
+        document.getElementById('work-id').value = '';
+        document.getElementById('f-debut').value = toISODate(state.anchorDate);
+        document.getElementById('f-fin').value = toISODate(addDays(state.anchorDate, 4));
+        document.getElementById('pdp-type-container').classList.remove('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeWorkModal() {
+      document.getElementById('work-modal').classList.add('hidden');
+      state.anim.pausedByModal = false;
+      updatePhaseText();
+    }
+
+    function openWorkDetailModal(workId) {
+      const w = state.works.find((item) => item.id === workId);
+      if (!w) return;
+
+      state.selectedWorkId = workId;
+      state.anim.pausedByModal = true;
+      updatePhaseText();
+
+      const lotStyle = LOT_STYLES[w.lot] || DEFAULT_LOT_STYLE;
+      document.getElementById('detail-badges').innerHTML = `
+        ${getSiteBadgeHTML(w.site)}
+        <span class="px-2.5 py-0.5 rounded-md text-xs font-bold border ${lotStyle.badge}">${escapeHTML(w.lot)}</span>
+        <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-200">${escapeHTML(w.zone)}</span>
+      `;
+      document.getElementById('detail-title').textContent = w.objet;
+
+      const dStart = parseISODate(w.debut);
+      const dEnd = parseISODate(w.fin);
+      const duration = diffDays(dStart, dEnd) + 1;
+
+      const pdpText = w.pdp ? `Oui — Plan de prévention ${w.pdpType || 'Annuel'}` : 'Non requis';
+      const marcheText = w.marche ? 'Oui (Dans le cadre d’un marché)' : 'Non (Hors marché / Commande ponctuelle)';
+
+      document.getElementById('detail-body').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Dates d'intervention</span>
+            <span class="font-bold text-white">Du ${formatShortFR(dStart)} au ${formatShortFR(dEnd)} (${duration} j)</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Suivi interne (Référent)</span>
+            <span class="font-bold text-cyan-300">${escapeHTML(w.pilote)}</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Entreprise intervenante</span>
+            <span class="font-bold text-white">${escapeHTML(w.entreprise)}</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Bureau de contrôle</span>
+            <span class="font-semibold text-slate-200">${escapeHTML(w.bureauControle || 'Aucun')}</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Plan de Prévention</span>
+            <span class="font-semibold ${w.pdp ? 'text-emerald-300' : 'text-slate-300'}">${escapeHTML(pdpText)}</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase font-bold text-slate-400 block">Cadre contractuel</span>
+            <span class="font-semibold text-slate-200">${escapeHTML(marcheText)}</span>
+          </div>
+        </div>
+
+        ${w.observations && w.observations.trim() ? `
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">⚠ Observations & consignes particulières</div>
+            <p class="text-slate-100 text-sm leading-relaxed whitespace-pre-line">${escapeHTML(w.observations)}</p>
+          </div>
+        ` : `
+          <div class="text-xs text-slate-500 italic">Aucune observation particulière signalée sur cette opération.</div>
+        `}
+      `;
+
+      // Afficher ou masquer les boutons Modifier/Supprimer selon le rôle connecté
+      const adminActions = document.getElementById('detail-admin-actions');
+      if (state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.role === 'editor')) {
+        adminActions.classList.remove('hidden');
+        adminActions.classList.add('flex');
+      } else {
+        adminActions.classList.add('hidden');
+        adminActions.classList.remove('flex');
+      }
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      state.selectedWorkId = null;
+      state.anim.pausedByModal = false;
+      updatePhaseText();
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById('users-list-container');
+      if (!container) return;
+
+      const roleBadge = (role) => {
+        if (role === 'admin') return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Admin</span>`;
+        if (role === 'editor') return `<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold">Équipe / Éditeur</span>`;
+        return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Écran TV (Lecture seule)</span>`;
+      };
+
+      container.innerHTML = state.users.map((u) => `
+        <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-bold text-white">${escapeHTML(u.username)}</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-slate-400">mdp : <code class="text-slate-200 bg-slate-900 px-1.5 py-0.5 rounded">${escapeHTML(u.pass)}</code></span>
+            ${roleBadge(u.role)}
+          </div>
+          <div>
+            ${u.builtin
+              ? `<span class="text-[11px] text-slate-500 font-medium">Compte système</span>`
+              : `<button type="button" data-del-user="${u.id}" class="del-user-btn px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-semibold transition">Supprimer</button>`
+            }
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.del-user-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uid = btn.getAttribute('data-del-user');
+          deleteCustomUserAccount(uid);
+        });
+      });
+    }
+
+    function toggleTVMode(forceState = null) {
+      state.tvMode = forceState !== null ? forceState : !state.tvMode;
+      document.body.classList.toggle('tv-mode', state.tvMode);
+
+      const label = document.getElementById('tv-btn-label');
+      if (label) {
+        label.textContent = state.tvMode ? 'Quitter Mode TV' : 'Mode TV';
+      }
+
+      if (state.tvMode && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!state.tvMode && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      setTimeout(renderAll, 100);
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* =========================================================================
+       11. ÉCOUTEURS D'ÉVÉNEMENTS & INITIALISATION
+       ========================================================================= */
+    function bindEvents() {
+      // Horloge temps réel
+      const updateClock = () => {
+        const now = new Date();
+        const el = document.getElementById('live-clock');
+        if (el) {
+          el.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Affichage mot de passe login
+      document.getElementById('toggle-pwd-btn').addEventListener('click', () => {
+        const input = document.getElementById('login-password');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+
+      // Panneau d'aide comptes démo
+      document.getElementById('toggle-demo-accounts').addEventListener('click', () => {
+        const panel = document.getElementById('demo-accounts-panel');
+        const chevron = document.getElementById('demo-chevron');
+        panel.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+      });
+
+      document.querySelectorAll('.quick-fill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('login-username').value = btn.getAttribute('data-quick-user');
+          document.getElementById('login-password').value = btn.getAttribute('data-quick-pass');
+          document.getElementById('login-error').classList.add('hidden');
+        });
+      });
+
+      // Soumission Login
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const uname = document.getElementById('login-username').value.trim().toLowerCase();
+        const pwd = document.getElementById('login-password').value.trim();
+        const remember = document.getElementById('login-remember').checked;
+
+        const matched = state.users.find((u) => u.username.toLowerCase() === uname && u.pass === pwd);
+        if (!matched) {
+          document.getElementById('login-error').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('login-error').classList.add('hidden');
+        completeLogin(matched, remember);
+      });
+
+      // Déconnexion
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        state.currentUser = null;
+        try { window.localStorage.removeItem(SESSION_MEM_KEY); } catch (e) {}
+        if (state.tvMode) toggleTVMode(false);
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+      });
+
+      // Play / Pause de l'animation
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        state.anim.playing = !state.anim.playing;
+        const btn = document.getElementById('btn-play-pause');
+        const txt = document.getElementById('play-pause-text');
+        const icon = document.getElementById('play-pause-icon');
+
+        if (state.anim.playing) {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs flex items-center gap-1.5 transition';
+          txt.textContent = 'Animation en cours';
+          icon.setAttribute('data-lucide', 'pause');
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-xs flex items-center gap-1.5 transition';
+          txt.textContent = 'En pause';
+          icon.setAttribute('data-lucide', 'play');
+        }
+        updatePhaseText();
+        lucide.createIcons();
+      });
+
+      // Saut direct Semaine 1 / 2 / 3 / 4
+      document.querySelectorAll('.week-jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const weekIndex = Number(btn.getAttribute('data-jump-week'));
+          const targetProgress = Math.min(1, (weekIndex * 7) / (TOTAL_DAYS - VISIBLE_DAYS));
+          state.anim.progress = targetProgress;
+          state.anim.phase = 'SWEEP';
+          state.anim.phaseElapsed = targetProgress * state.anim.sweepDuration;
+          applyTrackTransform();
+        });
+      });
+
+      // Scrubber barre de progression
+      document.getElementById('timeline-scrubber').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        state.anim.progress = ratio;
+        state.anim.phase = 'SWEEP';
+        state.anim.phaseElapsed = ratio * state.anim.sweepDuration;
+        applyTrackTransform();
+      });
+
+      // Changement de vitesse d'animation
+      document.getElementById('speed-select').addEventListener('change', (e) => {
+        const newDur = Number(e.target.value);
+        state.anim.sweepDuration = newDur;
+        state.anim.phaseElapsed = state.anim.progress * newDur;
+      });
+
+      // Filtre par Site (Tous / PP1 / PP2)
+      document.querySelectorAll('.site-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.siteFilter = btn.getAttribute('data-site-filter');
+          document.querySelectorAll('.site-filter-btn').forEach((b) => {
+            const val = b.getAttribute('data-site-filter');
+            if (val === state.siteFilter) {
+              b.className = 'site-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-700 text-white transition';
+            } else {
+              const color = val === 'PP1' ? 'text-blue-300' : val === 'PP2' ? 'text-amber-300' : 'text-slate-300';
+              b.className = `site-filter-btn px-2.5 py-1 rounded-lg font-semibold ${color} hover:text-white transition`;
+            }
+          });
+          renderGanttRows();
+          updateStats();
+          applyTrackTransform();
+        });
+      });
+
+      // Changement de la date de départ J0 (ex: tester le 14 décembre ou n'importe quelle date)
+      document.getElementById('anchor-date-input').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        state.anchorDate = parseISODate(e.target.value);
+        state.anim.progress = 0;
+        state.anim.phase = 'PAUSE_START';
+        state.anim.phaseElapsed = 0;
+        renderAll();
+      });
+
+      document.getElementById('btn-reset-today').addEventListener('click', () => {
+        state.anchorDate = new Date(todayReal);
+        state.anim.progress = 0;
+        state.anim.phase = 'PAUSE_START';
+        state.anim.phaseElapsed = 0;
+        renderAll();
+      });
+
+      // Mode TV Salle de Pause
+      document.getElementById('btn-toggle-tv').addEventListener('click', () => toggleTVMode());
+
+      // Ouverture / Fermeture Modal Formulaire Travaux
+      document.getElementById('btn-open-work-modal').addEventListener('click', () => openWorkModal(null));
+      document.getElementById('btn-empty-add').addEventListener('click', () => openWorkModal(null));
+      document.getElementById('btn-close-work-modal').addEventListener('click', closeWorkModal);
+      document.getElementById('btn-cancel-work').addEventListener('click', closeWorkModal);
+
+      // Affichage dynamique du champ "Autre lot"
+      document.getElementById('f-lot').addEventListener('change', (e) => {
+        const custom = document.getElementById('f-lot-custom');
+        if (e.target.value === 'AUTRE') {
+          custom.classList.remove('hidden');
+          custom.required = true;
+        } else {
+          custom.classList.add('hidden');
+          custom.required = false;
+        }
+      });
+
+      // Affichage dynamique du sous-choix Plan de Prévention (Annuel / Simplifié)
+      document.querySelectorAll('input[name="f-pdp"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          const sub = document.getElementById('pdp-type-container');
+          if (e.target.value === 'OUI') sub.classList.remove('hidden');
+          else sub.classList.add('hidden');
+        });
+      });
+
+      // Validation & Enregistrement du Formulaire d'import de travaux
+      document.getElementById('work-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const debut = document.getElementById('f-debut').value;
+        const fin = document.getElementById('f-fin').value;
+
+        if (fin < debut) {
+          document.getElementById('date-error-msg').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('date-error-msg').classList.add('hidden');
+
+        const existingId = document.getElementById('work-id').value;
+        const lotSelectVal = document.getElementById('f-lot').value;
+        const finalLot = lotSelectVal === 'AUTRE'
+          ? (document.getElementById('f-lot-custom').value.trim() || 'Autre lot')
+          : lotSelectVal;
+
+        const hasPdp = form.querySelector('input[name="f-pdp"]:checked')?.value === 'OUI';
+        const pdpType = hasPdp ? (form.querySelector('input[name="f-pdp-type"]:checked')?.value || 'Annuel') : '';
+        const inMarche = form.querySelector('input[name="f-marche"]:checked')?.value === 'OUI';
+        const siteVal = form.querySelector('input[name="f-site"]:checked')?.value || 'PP1';
+
+        const workPayload = {
+          id: existingId || ('work_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          objet: document.getElementById('f-objet').value.trim(),
+          site: siteVal,
+          zone: document.getElementById('f-zone').value.trim(),
+          lot: finalLot,
+          pilote: document.getElementById('f-pilote').value.trim(),
+          entreprise: document.getElementById('f-entreprise').value.trim(),
+          bureauControle: document.getElementById('f-bc').value.trim() || 'Aucun',
+          debut,
+          fin,
+          pdp: hasPdp,
+          pdpType,
+          marche: inMarche,
+          observations: document.getElementById('f-observations').value.trim(),
+          updatedAt: Date.now()
+        };
+
+        closeWorkModal();
+        await saveWorkItem(workPayload, Boolean(existingId));
+      });
+
+      // Actions de la fiche détail (Fermer / Modifier / Supprimer)
+      document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
+      document.getElementById('btn-close-detail-bottom').addEventListener('click', closeDetailModal);
+
+      document.getElementById('btn-edit-work').addEventListener('click', () => {
+        const item = state.works.find((w) => w.id === state.selectedWorkId);
+        closeDetailModal();
+        if (item) openWorkModal(item);
+      });
+
+      document.getElementById('btn-delete-work').addEventListener('click', async () => {
+        const idToDelete = state.selectedWorkId;
+        closeDetailModal();
+        if (idToDelete) await removeWorkItem(idToDelete);
+      });
+
+      // Restauration des chantiers exemples
+      document.getElementById('btn-restore-demos').addEventListener('click', resetDemoWorks);
+      document.getElementById('btn-seed-reset').addEventListener('click', resetDemoWorks);
+
+      // Gestion des logins utilisateurs (Admin)
+      document.getElementById('btn-open-users-modal').addEventListener('click', () => {
+        state.anim.pausedByModal = true;
+        renderUsersList();
+        document.getElementById('users-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-users-modal').addEventListener('click', () => {
+        document.getElementById('users-modal').classList.add('hidden');
+        state.anim.pausedByModal = false;
+      });
+
+      document.getElementById('add-user-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('nu-username').value.trim();
+        const pass = document.getElementById('nu-password').value.trim();
+        const role = document.getElementById('nu-role').value;
+        if (!username || !pass) return;
+
+        if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+          return;
+        }
+
+        const newAccount = {
+          id: 'usr_' + Date.now(),
+          username,
+          pass,
+          role,
+          label: username,
+          builtin: false
+        };
+        await addCustomUserAccount(newAccount);
+        e.target.reset();
+      });
+
+      // Redimensionnement dynamique responsive (recalcule exactement les 7 jours visibles)
+      window.addEventListener('resize', () => {
+        renderAll();
+      });
+    }
+
+    // Démarrage global au chargement de la page
+    window.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      bindEvents();
+      await initBackend();
+      tryRestoreSavedSession();
+      requestAnimationFrame(animationFrameLoop);
+    });
+  </script>
+</body>
+</html>
