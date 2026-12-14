@@ -424,6 +424,17 @@
       </div>
     </div>
 
+    <!-- BANNIÈRE D'AIDE DOMAINE FIREBASE (Affichée uniquement si le domaine d'hébergement n'est pas encore autorisé ou ouvert en file://) -->
+    <div id="firebase-domain-banner" class="hidden bg-amber-50 border-b border-amber-200 px-3 sm:px-5 py-2 text-xs text-amber-900 flex items-center justify-between gap-3 shrink-0 z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <p id="firebase-domain-banner-text" class="font-medium leading-snug"></p>
+      </div>
+      <button type="button" id="btn-close-domain-banner" class="p-1 rounded-lg hover:bg-amber-200/60 text-amber-700 shrink-0" title="Masquer ce message">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
     <!-- TOAST DE NOTIFICATION TEMPS RÉEL -->
     <div id="realtime-toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-40 bg-white border-2 border-blue-600 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3 sm:max-w-md">
       <div class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
@@ -749,9 +760,9 @@
                 <i data-lucide="paperclip" class="w-4 h-4 text-blue-700"></i>
                 Pièces jointes de l'opération (Planning PDF, plans, photos, PdP...)
               </span>
-              <span class="text-[11px] text-slate-500">Images compressées auto • Fichiers PDF/Docs (max ~750 Ko total) ou lien externe Drive/SharePoint</span>
+              <span class="text-[11px] text-slate-500">Images compressées auto • Fichiers PDF/Docs (max ~900 Ko total) ou lien externe Drive/SharePoint</span>
             </div>
-            <span id="attachments-size-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800">0 Ko / 750 Ko</span>
+            <span id="attachments-size-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800">0 Ko / 900 Ko</span>
           </div>
 
           <!-- Zone Drag & Drop + Sélection Fichier -->
@@ -941,13 +952,16 @@
        1. CONFIGURATION FIREBASE & CONSTANTES MÉTIER DTSE
        ========================================================================= */
     const CUSTOM_FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyC1ERmYuShZ1jjWwE6A1uURFGAj0pGcpU8",
+      authDomain: "planning-dtse.firebaseapp.com",
+      projectId: "planning-dtse",
+      storageBucket: "planning-dtse.firebasestorage.app",
+      messagingSenderId: "267076014686",
+      appId: "1:267076014686:web:226b516652a2c1f09e1acf"
     };
+
+    // Espace de stockage cloud unique partagé entre tous les écrans (PC, Mobile, Tablette, TV)
+    const APP_NAMESPACE = 'dtse-planning-travaux';
 
     const DEFAULT_ACCOUNTS = [
       { id: "u_admin", username: "admin", pass: "travaux2026", role: "admin", label: "Admin DTSE", builtin: true },
@@ -973,7 +987,7 @@
        2. HORIZON GLISSANT SUR 4 MOIS COMPLETS (122 JOURS)
        ========================================================================= */
     const TOTAL_DAYS = 122;              // 4 mois complets glissants à partir de J0
-    const MAX_ATTACHMENTS_BYTES = 750000; // ~750 Ko max par chantier pour sécurité Firestore (limite doc 1 Mo)
+    const MAX_ATTACHMENTS_BYTES = 900000; // ~900 Ko max par chantier pour sécurité Firestore (limite doc 1 Mo)
 
     function toISODate(d) {
       const y = d.getFullYear();
@@ -1233,26 +1247,74 @@
     let useFirestore = false;
     let db = null;
     let auth = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dtse-planning-travaux-pp1-pp2';
+    let activeNamespace = APP_NAMESPACE;
     let broadcastChannel = null;
 
     const SESSION_MEM_KEY = 'dtse_planning_session_v2';
     const FALLBACK_WORKS_KEY = 'dtse_planning_works_4m_v2';
     const FALLBACK_USERS_KEY = 'dtse_planning_users_v2';
 
-    async function initBackend() {
-      let resolvedConfig = null;
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try { resolvedConfig = JSON.parse(__firebase_config); } catch (e) { resolvedConfig = null; }
-      } else if (CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId) {
-        resolvedConfig = CUSTOM_FIREBASE_CONFIG;
+    function showDomainHelperBanner(errCode) {
+      const banner = document.getElementById('firebase-domain-banner');
+      const txt = document.getElementById('firebase-domain-banner-text');
+      if (!banner || !txt) return;
+
+      const isFileProtocol = window.location.protocol === 'file:';
+      const host = window.location.hostname;
+
+      if (isFileProtocol || errCode === 'auth/operation-not-supported-in-this-environment') {
+        txt.innerHTML = `<strong>Synchronisation Cloud DTSE :</strong> Ce fichier est ouvert directement depuis votre disque (<code class="bg-amber-100 px-1 rounded">file://</code>). Pour activer la sauvegarde cloud multi-écrans Firebase, hébergez ce fichier en HTTPS (ex. Netlify Drop, GitHub Pages ou serveur intranet) puis ajoutez son domaine dans <strong>Firebase &gt; Authentication &gt; Paramètres &gt; Domaines autorisés</strong>. <em>(Mode local temporaire actif)</em>`;
+      } else if (errCode === 'auth/unauthorized-domain' || host) {
+        const domainToAuthorize = host || 'votre-domaine-hebergement.fr';
+        txt.innerHTML = `<strong>Domaine à autoriser dans Firebase :</strong> Pour activer la sauvegarde cloud <code class="bg-amber-100 px-1 rounded">planning-dtse</code> sur cette adresse, ouvrez <strong>Firebase &gt; Authentication &gt; Paramètres &gt; Domaines autorisés &gt; Ajouter un domaine</strong> et ajoutez : <code class="bg-white border border-amber-300 px-1.5 py-0.5 rounded font-bold select-all">${escapeHTML(domainToAuthorize)}</code>.`;
+      } else {
+        txt.innerHTML = `<strong>Connexion Cloud Firebase en attente :</strong> Vérifiez votre accès réseau ou les domaines autorisés dans Firebase Authentication. Bascule automatique sur la sauvegarde de secours.`;
       }
 
-      if (resolvedConfig) {
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function initBackend() {
+      const hasCustomConfig = Boolean(CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId);
+
+      // 1. PRIORITÉ ABSOLUE : Configuration Firebase de production DTSE de l'utilisateur
+      if (hasCustomConfig) {
+        if (window.location.protocol === 'file:') {
+          showDomainHelperBanner('auth/operation-not-supported-in-this-environment');
+        } else {
+          try {
+            const customApp = initializeApp(CUSTOM_FIREBASE_CONFIG, 'dtse-production-app');
+            auth = getAuth(customApp);
+            db = getFirestore(customApp);
+
+            // Authentification anonyme stricte sur le projet planning-dtse (sans jeton sandbox)
+            await signInAnonymously(auth);
+
+            activeNamespace = APP_NAMESPACE;
+            useFirestore = true;
+            updateSyncBadge("LIVE CLOUD • DTSE", true);
+            subscribeFirestoreCollections();
+            return;
+          } catch (err) {
+            console.warn("Avertissement connexion Firebase DTSE :", err?.code || err);
+            if (
+              err?.code === 'auth/unauthorized-domain' ||
+              err?.code === 'auth/operation-not-supported-in-this-environment'
+            ) {
+              showDomainHelperBanner(err.code);
+            }
+          }
+        }
+      }
+
+      // 2. SECOURS SANDBOX : Si l'aperçu courant bloque le domaine externe non encore ajouté dans Firebase
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
         try {
-          const app = initializeApp(resolvedConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
+          const fallbackConfig = JSON.parse(__firebase_config);
+          const sandboxApp = initializeApp(fallbackConfig, 'dtse-sandbox-fallback');
+          auth = getAuth(sandboxApp);
+          db = getFirestore(sandboxApp);
 
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
@@ -1260,30 +1322,38 @@
             await signInAnonymously(auth);
           }
 
+          activeNamespace = typeof __app_id !== 'undefined' ? __app_id : APP_NAMESPACE;
           useFirestore = true;
-          updateSyncBadge("CLOUD LIVE");
+          updateSyncBadge("APERÇU SANDBOX", false);
           subscribeFirestoreCollections();
           return;
-        } catch (err) {
-          console.warn("Bascule mode local synchronisé :", err);
+        } catch (sandboxErr) {
+          console.warn("Bascule finale vers le mode local :", sandboxErr);
         }
       }
 
+      // 3. SECOURS LOCAL MULTI-ONGLETS : Ne plante jamais l'interface
       useFirestore = false;
-      updateSyncBadge("LOCAL LIVE");
+      updateSyncBadge("MODE LOCAL", false);
       initLocalFallback();
     }
 
-    function updateSyncBadge(text) {
+    function updateSyncBadge(text, isProductionCloud = false) {
       const el = document.getElementById('sync-badge-text');
+      const badge = document.getElementById('sync-badge');
       if (el) el.textContent = text;
+      if (badge) {
+        badge.className = isProductionCloud
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 shrink-0 shadow-2xs'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0';
+      }
     }
 
     function subscribeFirestoreCollections() {
-      if (!auth.currentUser) return;
+      if (!auth?.currentUser) return;
 
-      const worksCol = collection(db, 'artifacts', appId, 'public', 'data', 'travaux_items');
-      const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'app_users');
+      const worksCol = collection(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items');
+      const usersCol = collection(db, 'artifacts', activeNamespace, 'public', 'data', 'app_users');
 
       onSnapshot(
         worksCol,
@@ -1292,7 +1362,7 @@
             state.initialLoadDone = true;
             const demos = buildDemoWorks(state.anchorDate);
             for (const item of demos) {
-              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', item.id), item);
+              await setDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items', item.id), item);
             }
             return;
           }
@@ -1370,7 +1440,7 @@
 
     async function saveWorkItem(workObj, isEdit = false) {
       if (useFirestore && auth?.currentUser) {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', workObj.id), workObj);
+        await setDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items', workObj.id), workObj);
       } else {
         const idx = state.works.findIndex((w) => w.id === workObj.id);
         if (idx >= 0) state.works[idx] = workObj;
@@ -1385,7 +1455,7 @@
 
     async function removeWorkItem(workId) {
       if (useFirestore && auth?.currentUser) {
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', workId));
+        await deleteDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items', workId));
       } else {
         state.works = state.works.filter((w) => w.id !== workId);
         try { window.localStorage.setItem(FALLBACK_WORKS_KEY, JSON.stringify(state.works)); } catch (e) {}
@@ -1398,10 +1468,10 @@
       const demos = buildDemoWorks(state.anchorDate);
       if (useFirestore && auth?.currentUser) {
         for (const existing of state.works) {
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', existing.id));
+          await deleteDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items', existing.id));
         }
         for (const item of demos) {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'travaux_items', item.id), item);
+          await setDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'travaux_items', item.id), item);
         }
       } else {
         state.works = demos;
@@ -1413,7 +1483,7 @@
 
     async function addCustomUserAccount(newUser) {
       if (useFirestore && auth?.currentUser) {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', newUser.id), newUser);
+        await setDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'app_users', newUser.id), newUser);
       } else {
         state.users.push(newUser);
         const customOnly = state.users.filter((u) => !u.builtin);
@@ -1425,7 +1495,7 @@
 
     async function deleteCustomUserAccount(userId) {
       if (useFirestore && auth?.currentUser) {
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', userId));
+        await deleteDoc(doc(db, 'artifacts', activeNamespace, 'public', 'data', 'app_users', userId));
       } else {
         state.users = state.users.filter((u) => u.id !== userId);
         const customOnly = state.users.filter((u) => !u.builtin);
@@ -2184,8 +2254,8 @@
           if (file.type.startsWith('image/')) {
             attObj = await compressImageFile(file);
           } else {
-            if (file.size > 520 * 1024) {
-              showAttachmentError(`Le fichier "${file.name}" dépasse 500 Ko (${formatBytes(file.size)}). Pour les documents volumineux, collez un lien Drive / SharePoint à droite.`);
+            if (file.size > 650 * 1024) {
+              showAttachmentError(`Le fichier "${file.name}" dépasse 650 Ko (${formatBytes(file.size)}). Pour les documents volumineux, collez un lien Drive / SharePoint à droite.`);
               continue;
             }
             attObj = await readRawFileAsDataUrl(file);
@@ -2193,7 +2263,7 @@
 
           const projectedSize = getDraftAttachmentsBytes() + (attObj.dataUrl?.length || 0);
           if (projectedSize > MAX_ATTACHMENTS_BYTES) {
-            showAttachmentError(`Capacité maximale par chantier atteinte (~750 Ko). Ajoutez plutôt un lien externe Drive/SharePoint pour "${file.name}".`);
+            showAttachmentError(`Capacité maximale par chantier atteinte (~900 Ko pour respecter la limite Firestore). Ajoutez plutôt un lien externe Drive/SharePoint pour "${file.name}".`);
             continue;
           }
 
@@ -2742,6 +2812,11 @@
       };
       updateClock();
       setInterval(updateClock, 1000);
+
+      // Fermeture de la bannière d'aide domaine Firebase
+      document.getElementById('btn-close-domain-banner')?.addEventListener('click', () => {
+        document.getElementById('firebase-domain-banner')?.classList.add('hidden');
+      });
 
       // Login UI
       document.getElementById('toggle-pwd-btn').addEventListener('click', () => {
