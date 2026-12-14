@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>DTSE • Planning Interactif des Travaux — Sites PP1 & PP2</title>
+  <title>DTSE • Planning des Travaux — Philharmonie de Paris et Cité de la Musique</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
@@ -69,14 +69,19 @@
       background: #94a3b8;
     }
 
-    /* Accélération matérielle GPU stricte pour un défilement 60 FPS constant */
+    /* Accélération matérielle GPU stricte pour un défilement continu 60 FPS ultra-lisse */
     .gpu-track {
       will-change: transform;
       transform: translate3d(0, 0, 0);
       backface-visibility: hidden;
     }
 
-    /* Grille CSS ultra-légère sans duplication de 122 divs par ligne */
+    /* Conteneur de fondu doux en fin de boucle avant retour à Aujourd'hui */
+    .gantt-fade-stage {
+      will-change: opacity;
+    }
+
+    /* Grille CSS ultra-légère sans duplication de divs par ligne */
     .gantt-grid-bg {
       background-image: linear-gradient(to right, rgba(226, 232, 240, 0.85) 1px, transparent 1px);
       background-size: var(--day-col-w, 44px) 100%;
@@ -115,7 +120,7 @@
       box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
     }
 
-    /* Mode TV Salle de Pause : densité maîtrisée pour afficher plus de chantiers simultanément */
+    /* Mode TV Salle de Pause */
     body.tv-mode .hide-in-tv {
       display: none !important;
     }
@@ -123,12 +128,12 @@
       min-height: 68px;
     }
 
-    /* Curseur de glissement tactile / souris sur le Gantt */
-    .grab-area {
+    /* Curseur de glissement actif uniquement sur le bandeau calendrier du haut */
+    .header-grab-area {
       cursor: grab;
-      touch-action: pan-y;
+      touch-action: none;
     }
-    .grab-area.grabbing {
+    .header-grab-area.grabbing {
       cursor: grabbing;
     }
   </style>
@@ -139,7 +144,6 @@
   <!-- ÉCRAN 1 : CONNEXION SÉCURISÉE — SERVICE DTSE                          -->
   <!-- ===================================================================== -->
   <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-50 overflow-y-auto">
-    <!-- Fond architectural lumineux et moderne -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <div class="absolute -top-36 -left-36 w-[28rem] h-[28rem] rounded-full bg-blue-600/10 blur-3xl"></div>
       <div class="absolute -bottom-36 -right-36 w-[28rem] h-[28rem] rounded-full bg-amber-500/10 blur-3xl"></div>
@@ -147,7 +151,6 @@
     </div>
 
     <div class="relative w-full max-w-md bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-3xl shadow-xl shadow-slate-200/70 p-6 sm:p-8 my-auto">
-      <!-- Badge Institutionnel DTSE + Titre -->
       <div class="flex items-start gap-3.5 mb-6">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-600/20 shrink-0">
           <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
@@ -159,11 +162,10 @@
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-snug">
             Planning des Travaux
           </h1>
-          <p class="text-xs text-slate-500 font-medium">Sites PP1 & PP2 • Vue 4 semaines • Horizon glissant 4 mois</p>
+          <p class="text-xs text-slate-500 font-medium">Philharmonie de Paris et Cité de la Musique</p>
         </div>
       </div>
 
-      <!-- Formulaire Login -->
       <form id="login-form" class="space-y-4">
         <div>
           <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Identifiant</label>
@@ -206,7 +208,6 @@
         </button>
       </form>
 
-      <!-- Comptes par défaut (démo / 1ère connexion) -->
       <div class="mt-6 pt-4 border-t border-slate-100">
         <button type="button" id="toggle-demo-accounts" class="w-full flex items-center justify-between text-xs text-slate-500 hover:text-slate-800 py-1 transition">
           <span class="flex items-center gap-1.5 font-semibold">
@@ -249,13 +250,13 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- ÉCRAN 2 : APPLICATION PRINCIPALE DTSE (VUE 4 SEMAINES / 4 MOIS)       -->
+  <!-- ÉCRAN 2 : APPLICATION PRINCIPALE DTSE                                 -->
   <!-- ===================================================================== -->
   <div id="app-screen" class="hidden h-[100dvh] w-screen flex flex-col overflow-hidden bg-slate-50">
 
-    <!-- EN-TÊTE PRINCIPAL INSTITUTIONNEL DTSE (COMPACT POUR PLUS D'INFOS) -->
+    <!-- EN-TÊTE PRINCIPAL INSTITUTIONNEL DTSE -->
     <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20 shadow-xs">
-      <!-- Gauche : Identité DTSE + Titre + Plage 4 mois glissants jour par jour -->
+      <!-- Gauche : Identité DTSE + Titre Philharmonie de Paris et Cité de la Musique -->
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="flex items-center gap-1.5 bg-gradient-to-br from-blue-800 to-indigo-700 text-white px-2.5 py-1.5 rounded-xl shadow-sm shrink-0">
           <i data-lucide="building-2" class="w-4 h-4 text-blue-100"></i>
@@ -265,15 +266,11 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
-              Planning des Travaux — Sites PP1 & PP2
+              Planning des Travaux — Philharmonie de Paris et Cité de la Musique
             </h1>
-            <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="sync-badge-text">SYNCHRO LIVE</span>
-            </span>
-            <span id="rolling-live-pill" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0" title="La fenêtre avance automatiquement d'un jour chaque nuit à minuit">
+            <span id="rolling-live-pill" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0" title="La fenêtre avance automatiquement d'un jour chaque nuit à minuit">
               <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
-              <span id="rolling-live-text">J0 Auto (Jour/Jour)</span>
+              <span id="rolling-live-text">Suivi Jour/Jour Auto</span>
             </span>
           </div>
           <p id="header-date-range" class="text-[11px] text-slate-500 font-medium truncate">
@@ -282,30 +279,22 @@
         </div>
       </div>
 
-      <!-- Droite : Statistiques + Horloge + Boutons d'action -->
+      <!-- Droite : Statistiques + Horloge + Boutons d'action (Sans Vue Cartes, Sans Live Cloud Badge) -->
       <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
         <!-- Compteurs Sites -->
         <div class="hidden xl:flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
           <span class="text-slate-500 font-medium">Chantiers (4 mois) :</span>
           <span id="stat-total" class="font-extrabold text-slate-900">0</span>
           <span class="text-slate-300">|</span>
-          <span class="px-1.5 py-0.5 rounded font-bold bg-blue-50 text-blue-700 border border-blue-200 text-[11px]">PP1 : <span id="stat-pp1">0</span></span>
-          <span class="px-1.5 py-0.5 rounded font-bold bg-amber-50 text-amber-800 border border-amber-200 text-[11px]">PP2 : <span id="stat-pp2">0</span></span>
+          <span class="px-1.5 py-0.5 rounded font-bold bg-blue-50 text-blue-700 border border-blue-200 text-[11px]" title="Philharmonie de Paris (PP1)">PP1 : <span id="stat-pp1">0</span></span>
+          <span class="px-1.5 py-0.5 rounded font-bold bg-amber-50 text-amber-800 border border-amber-200 text-[11px]" title="Cité de la Musique (PP2)">PP2 : <span id="stat-pp2">0</span></span>
         </div>
 
-        <!-- Horloge temps réel + Date du jour -->
+        <!-- Horloge temps réel -->
         <div class="hidden sm:flex bg-slate-100/80 border border-slate-200 rounded-xl px-2.5 py-1 items-center gap-1.5">
           <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-700"></i>
           <span id="live-clock" class="text-xs font-bold tabular-nums text-slate-800">--:--</span>
         </div>
-
-        <!-- Bascule Vue Gantt / Vue Agenda Mobile-Tablette -->
-        <button id="btn-toggle-view-mode" type="button"
-          class="hide-in-tv px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition min-h-[34px]"
-          title="Basculer entre la frise Gantt 4 semaines et la vue Cartes par mois">
-          <i id="view-mode-icon" data-lucide="layout-list" class="w-3.5 h-3.5 text-blue-700"></i>
-          <span id="view-mode-label" class="hidden md:inline">Vue Cartes</span>
-        </button>
 
         <!-- Bouton Nouveau Chantier (Admin & Équipe DTSE) -->
         <button id="btn-open-work-modal" type="button"
@@ -343,66 +332,57 @@
       </div>
     </header>
 
-    <!-- BARRE DE PILOTAGE DOUX DE SEMAINE EN SEMAINE (SUR 4 MOIS GLISSANTS) -->
+    <!-- BARRE DE PILOTAGE : ANIMATION CONTINUE LISSE + ZOOM 2 À 10 SEMAINES -->
     <div class="bg-white/95 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10">
-      <!-- Gauche : Lecture/Pause + Navigation Semaine par Semaine + Raccourcis Mois + Vitesse -->
+      <!-- Gauche : Indicateur de fenêtre visible + Accès rapide Mois + Vitesse continue + Zoom 2 à 10 semaines -->
       <div class="flex flex-wrap items-center gap-1.5">
-        <!-- Bouton Play / Pause -->
-        <button id="btn-play-pause" type="button"
-          class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5 transition min-h-[32px]">
-          <i id="play-pause-icon" data-lucide="pause" class="w-3.5 h-3.5"></i>
-          <span id="play-pause-text" class="hidden sm:inline">Sem. par sem.</span>
-        </button>
-
-        <!-- Pilotage Semaine Précédente / Semaine Active / Semaine Suivante -->
-        <div class="flex items-center bg-blue-50/70 border border-blue-200/90 rounded-xl p-0.5 text-xs">
-          <button id="btn-prev-week" type="button" class="px-2 py-1 rounded-lg text-blue-800 hover:bg-white font-bold flex items-center gap-0.5 transition" title="Reculer d'une semaine (-7 jours)">
-            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-            <span class="hidden md:inline text-[11px]">Sem.</span>
-          </button>
-          <span id="active-week-indicator" class="px-2 py-0.5 font-extrabold text-[11px] text-blue-900 whitespace-nowrap">
-            S-- • 4 sem.
+        <!-- Indicateur de plage de semaines visibles -->
+        <div class="flex items-center bg-blue-50/80 border border-blue-200/90 rounded-xl px-2.5 py-1 text-xs min-h-[32px] gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="active-week-indicator" class="font-extrabold text-[11px] text-blue-900 whitespace-nowrap">
+            S-- → S--
           </span>
-          <button id="btn-next-week" type="button" class="px-2 py-1 rounded-lg text-blue-800 hover:bg-white font-bold flex items-center gap-0.5 transition" title="Avancer d'une semaine (+7 jours)">
-            <span class="hidden md:inline text-[11px]">Sem.</span>
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-          </button>
         </div>
 
-        <!-- Accès rapide aux 4 Mois de l'horizon glissant -->
+        <!-- Accès rapide aux Mois de l'horizon glissant -->
         <div class="hidden md:flex items-center bg-slate-100 border border-slate-200/90 rounded-xl p-0.5 text-xs">
-          <div id="month-nav-buttons" class="flex items-center gap-0.5 px-0.5">
-            <!-- Généré dynamiquement selon la date du jour J0 -->
-          </div>
+          <div id="month-nav-buttons" class="flex items-center gap-0.5 px-0.5"></div>
         </div>
 
-        <!-- Sélecteur de vitesse de glissement hebdomadaire -->
+        <!-- Sélecteur de vitesse de glissement continu et lent -->
         <div class="hide-in-tv hidden sm:flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-xs min-h-[32px]">
           <i data-lucide="gauge" class="w-3.5 h-3.5 text-blue-700"></i>
-          <select id="speed-select" class="bg-transparent text-slate-800 font-bold focus:outline-none cursor-pointer text-[11px]" title="Rythme de passage doux d'une semaine à la suivante">
-            <option value="SLOW">Lent • Lecture longue (6s / sem.)</option>
-            <option value="NORMAL" selected>Doux • Confort (4s / sem.)</option>
-            <option value="MODERATE">Modéré (2,5s / sem.)</option>
+          <select id="speed-select" class="bg-transparent text-slate-800 font-bold focus:outline-none cursor-pointer text-[11px]" title="Durée d'un parcours continu complet des 4 mois">
+            <option value="240000">Très lent • 4 min</option>
+            <option value="160000" selected>Doux & lent • 2 min 40</option>
+            <option value="105000">Fluide • 1 min 45</option>
           </select>
         </div>
 
-        <!-- Zoom Fenêtre visible (Dézoomé à 4 semaines / 28 jours par défaut !) -->
-        <div id="zoom-control-box" class="hide-in-tv hidden lg:flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-xs min-h-[32px]">
-          <i data-lucide="zoom-out" class="w-3.5 h-3.5 text-blue-700"></i>
-          <select id="zoom-select" class="bg-transparent text-slate-800 font-bold focus:outline-none cursor-pointer text-[11px]" title="Nombre de semaines affichées simultanément à l'écran">
-            <option value="AUTO" selected>Auto • 4 semaines (28 j)</option>
-            <option value="35">Dézoom + • 5 semaines (35 j)</option>
-            <option value="42">Vue large • 6 semaines (42 j)</option>
+        <!-- Contrôle de Zoom / Dézoom : de 2 semaines min (14 j) à 10 semaines max (70 j) -->
+        <div id="zoom-control-box" class="flex items-center gap-0.5 bg-slate-50 border border-slate-200 rounded-xl p-0.5 text-xs min-h-[32px]">
+          <button id="btn-zoom-in" type="button" class="px-1.5 py-1 rounded-lg hover:bg-white text-slate-700 hover:text-blue-700 transition font-bold" title="Zoomer (afficher moins de semaines, min 2 semaines)">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
+          <select id="zoom-select" class="bg-transparent text-slate-800 font-extrabold focus:outline-none cursor-pointer text-[11px] px-1" title="Nombre de semaines affichées simultanément à l'écran (de 2 à 10 semaines)">
+            <option value="14">2 semaines (Zoom max)</option>
             <option value="21">3 semaines (21 j)</option>
-            <option value="14">Zoom • 2 semaines (14 j)</option>
+            <option value="28" selected>4 semaines (28 j)</option>
+            <option value="35">5 semaines (35 j)</option>
+            <option value="42">6 semaines (42 j)</option>
+            <option value="56">8 semaines (56 j)</option>
+            <option value="70">10 semaines (Dézoom max)</option>
           </select>
+          <button id="btn-zoom-out" type="button" class="px-1.5 py-1 rounded-lg hover:bg-white text-slate-700 hover:text-blue-700 transition font-bold" title="Dézoomer (afficher plus de semaines, max 10 semaines)">
+            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+          </button>
         </div>
       </div>
 
-      <!-- Centre : Barre de progression interactive des ~17 semaines (4 mois) -->
+      <!-- Centre : Barre de progression interactive des 4 mois -->
       <div class="flex-1 max-w-xs 2xl:max-w-md hidden xl:flex items-center gap-2 px-2">
         <span id="prog-start-label" class="text-[11px] font-bold text-blue-700 whitespace-nowrap">--</span>
-        <div id="timeline-scrubber" class="relative flex-1 h-2.5 bg-slate-200/90 rounded-full overflow-hidden cursor-pointer border border-slate-300/60" title="Cliquer ou glisser pour naviguer de semaine en semaine sur les 4 mois">
+        <div id="timeline-scrubber" class="relative flex-1 h-2.5 bg-slate-200/90 rounded-full overflow-hidden cursor-pointer border border-slate-300/60" title="Attraper ou cliquer pour déplacer la fenêtre sur les 4 mois">
           <div id="scrubber-week-ticks" class="absolute inset-0 pointer-events-none"></div>
           <div id="timeline-thumb" class="absolute top-0 bottom-0 bg-gradient-to-r from-blue-700 to-indigo-500 rounded-full transition-none" style="width: 22%; left: 0%;"></div>
         </div>
@@ -411,7 +391,6 @@
 
       <!-- Droite : Filtre Site + Colonne mobile + Date J0 dynamique -->
       <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
-        <!-- Bouton Mobile pour replier/déplier la colonne gauche -->
         <button id="btn-toggle-sidebar-mobile" type="button"
           class="sm:hidden px-2 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 min-h-[32px]"
           title="Réduire ou agrandir la colonne des titres">
@@ -421,15 +400,15 @@
         <!-- Filtre Site -->
         <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-0.5 text-[11px]">
           <button type="button" data-site-filter="ALL" class="site-filter-btn px-2 py-0.5 rounded-lg font-bold bg-white text-slate-900 shadow-2xs transition">Tous</button>
-          <button type="button" data-site-filter="PP1" class="site-filter-btn px-2 py-0.5 rounded-lg font-bold text-blue-700 hover:text-blue-900 transition">PP1</button>
-          <button type="button" data-site-filter="PP2" class="site-filter-btn px-2 py-0.5 rounded-lg font-bold text-amber-700 hover:text-amber-900 transition">PP2</button>
+          <button type="button" data-site-filter="PP1" class="site-filter-btn px-2 py-0.5 rounded-lg font-bold text-blue-700 hover:text-blue-900 transition" title="Philharmonie de Paris">PP1</button>
+          <button type="button" data-site-filter="PP2" class="site-filter-btn px-2 py-0.5 rounded-lg font-bold text-amber-700 hover:text-amber-900 transition" title="Cité de la Musique">PP2</button>
         </div>
 
-        <!-- Date de départ J0 (Auto-glissante jour après jour ou simulation d'une date future) -->
-        <div class="hide-in-tv hidden md:flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-0.5 text-xs min-h-[32px]" title="Par défaut calé sur Aujourd'hui (se décale automatiquement chaque jour à minuit). Vous pouvez aussi tester une date dans 2 mois pour vérifier la projection.">
+        <!-- Date de départ J0 -->
+        <div class="hide-in-tv hidden md:flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-0.5 text-xs min-h-[32px]" title="Calé par défaut sur Aujourd'hui (se décale automatiquement chaque nuit à minuit)">
           <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-700"></i>
           <input id="anchor-date-input" type="date" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer text-[11px]" />
-          <button id="btn-reset-today" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-extrabold transition" title="Activer le suivi automatique du jour réel (J0 = Aujourd'hui)">Auto J0</button>
+          <button id="btn-reset-today" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-extrabold transition" title="Revenir à Aujourd'hui (suivi automatique)">Aujourd'hui</button>
         </div>
       </div>
     </div>
@@ -457,30 +436,30 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- VUE 1 : COEUR DU PLANNING GANTT DÉZOOMÉ (4 SEMAINES VISIBLES / 4M)  -->
+    <!-- COEUR DU PLANNING GANTT CONTINU (ZOOM 2 SEM. À DÉZOOM 10 SEM.)      -->
     <!-- =================================================================== -->
     <main id="gantt-view-wrapper" class="flex-1 flex flex-col overflow-hidden bg-white relative">
 
-      <!-- EN-TÊTE TRIPLE NIVEAU DU CALENDRIER : MOIS + SEMAINES ISO + JOURS -->
+      <!-- EN-TÊTE TRIPLE NIVEAU DU CALENDRIER (SEULE ZONE QUI ATTRAPE LE GLISSEMENT MANUEL) -->
       <div class="flex border-b border-slate-300 bg-slate-50/90 shrink-0 select-none">
-        <!-- En-tête Colonne Fixe Gauche (Compactée pour laisser un maximum de place aux 4 semaines) -->
+        <!-- En-tête Colonne Fixe Gauche -->
         <div id="left-col-header" class="left-sidebar-col w-40 sm:w-56 lg:w-68 xl:w-76 shrink-0 border-r border-slate-300 px-2.5 sm:px-3.5 py-2 flex flex-col justify-between bg-white z-10 transition-all">
           <div class="flex items-center justify-between gap-1">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 truncate">Opérations DTSE</span>
             <span id="visible-window-pill" class="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-extrabold text-blue-800 whitespace-nowrap">--</span>
           </div>
           <div class="flex items-center justify-between text-[10px] text-slate-500 font-medium mt-1">
-            <span id="visible-weeks-count-label" class="truncate">Fenêtre 4 semaines (28 j)</span>
-            <span class="text-blue-700 font-bold hidden sm:inline">Glisser ↔</span>
+            <span id="visible-weeks-count-label" class="truncate">Vue 4 semaines (28 j)</span>
+            <span class="text-blue-700 font-bold hidden sm:inline" title="Attrapez le calendrier en haut à droite pour glisser">Glisser en haut ↔</span>
           </div>
         </div>
 
-        <!-- Fenêtre Viewport Calendrier (Mois -> Semaines Sxx -> Jours) -->
-        <div id="calendar-header-viewport" class="flex-1 overflow-hidden relative grab-area">
+        <!-- Fenêtre Viewport Calendrier du Haut : attraper ici met en pause le défilement continu pour glisser -->
+        <div id="calendar-header-viewport" class="flex-1 overflow-hidden relative header-grab-area gantt-fade-stage" title="Attrapez cette barre de dates pour glisser manuellement dans le planning">
           <div id="calendar-header-track" class="gpu-track flex flex-col">
-            <!-- Niveau 1 : Les Mois (ex: Décembre 2026, Janvier 2027...) -->
+            <!-- Niveau 1 : Les Mois -->
             <div id="calendar-months-band" class="flex border-b border-slate-200 bg-slate-100 h-6"></div>
-            <!-- Niveau 2 : Les Semaines ISO (ex: Semaine 51 • 14–20 déc.) -->
+            <!-- Niveau 2 : Les Semaines ISO -->
             <div id="calendar-weeks-band" class="flex border-b border-slate-200 bg-blue-50/50 h-6"></div>
             <!-- Niveau 3 : Les Jours -->
             <div id="calendar-days-band" class="flex h-10"></div>
@@ -488,8 +467,8 @@
         </div>
       </div>
 
-      <!-- CORPS DU PLANNING GANTT (HAUTE DENSITÉ D'INFORMATIONS) -->
-      <div id="gantt-body-scroll" class="flex-1 overflow-y-auto overflow-x-hidden relative grab-area bg-white">
+      <!-- CORPS DU PLANNING GANTT (DÉFILEMENT CONTINU SANS S'ARRÊTER AU CLIC/SURVOL) -->
+      <div id="gantt-body-scroll" class="flex-1 overflow-y-auto overflow-x-hidden relative bg-white">
         <div id="gantt-rows-container" class="min-h-full flex flex-col divide-y divide-slate-200/80">
           <!-- Lignes compactes générées dynamiquement -->
         </div>
@@ -515,27 +494,18 @@
       </div>
     </main>
 
-    <!-- =================================================================== -->
-    <!-- VUE 2 : VUE CARTES AGENDA PAR MOIS (OPTIMISÉE MOBILE & TERRAIN)     -->
-    <!-- =================================================================== -->
-    <section id="cards-view-wrapper" class="hidden flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50">
-      <div id="cards-view-container" class="max-w-6xl mx-auto space-y-5 pb-8">
-        <!-- Groupé mois par mois -->
-      </div>
-    </section>
-
-    <!-- PIED DE PAGE : LÉGENDE CLAIRE & ÉTAT DE NAVIGATION HEBDOMADAIRE -->
+    <!-- PIED DE PAGE : LÉGENDE CLAIRE & ÉTAT DU DÉFILEMENT CONTINU -->
     <footer class="bg-white border-t border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0 z-10">
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
         <span class="font-extrabold text-blue-800 uppercase tracking-wider">DTSE</span>
         <span class="text-slate-300">|</span>
         <span class="inline-flex items-center gap-1">
           <span class="w-2.5 h-2.5 rounded-xs bg-blue-700"></span>
-          <span class="text-slate-700 font-semibold">PP1</span>
+          <span class="text-slate-700 font-semibold">PP1 (Philharmonie)</span>
         </span>
         <span class="inline-flex items-center gap-1">
           <span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>
-          <span class="text-slate-700 font-semibold">PP2</span>
+          <span class="text-slate-700 font-semibold">PP2 (Cité de la Musique)</span>
         </span>
         <span class="hidden sm:inline text-slate-300">|</span>
         <span class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">
@@ -550,7 +520,7 @@
       </div>
 
       <div class="flex items-center gap-3 text-slate-500 ml-auto">
-        <span id="phase-indicator" class="text-blue-700 font-semibold truncate max-w-[260px] sm:max-w-none">Navigation douce semaine par semaine</span>
+        <span id="phase-indicator" class="text-blue-700 font-semibold truncate max-w-[300px] sm:max-w-none">Défilement continu lisse actif</span>
         <button id="btn-seed-reset" type="button" class="hide-in-tv hidden underline hover:text-slate-900 font-medium">Réinitialiser démo</button>
       </div>
     </footer>
@@ -561,7 +531,6 @@
   <!-- ===================================================================== -->
   <div id="work-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/40 backdrop-blur-xs">
     <div class="bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-3xl max-h-[94dvh] flex flex-col overflow-hidden">
-      <!-- En-tête modale -->
       <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70 shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-xs">
@@ -569,7 +538,7 @@
           </div>
           <div>
             <h2 id="work-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900">Nouvelle opération de travaux — DTSE</h2>
-            <p class="text-xs text-slate-500">Synchronisation immédiate sur tous les écrans connectés</p>
+            <p class="text-xs text-slate-500">Philharmonie de Paris & Cité de la Musique • Synchronisation temps réel</p>
           </div>
         </div>
         <button type="button" id="btn-close-work-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
@@ -577,7 +546,6 @@
         </button>
       </div>
 
-      <!-- Corps du formulaire -->
       <form id="work-form" class="p-5 sm:p-6 overflow-y-auto space-y-5">
         <input type="hidden" id="work-id" value="" />
 
@@ -593,18 +561,18 @@
 
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Site concerné <span class="text-rose-600">*</span>
+              Bâtiment / Site <span class="text-rose-600">*</span>
             </label>
             <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-              <label class="cursor-pointer">
+              <label class="cursor-pointer" title="Philharmonie de Paris (PP1)">
                 <input type="radio" name="f-site" value="PP1" checked class="peer sr-only" />
                 <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-600 peer-checked:bg-blue-700 peer-checked:text-white transition">PP1</div>
               </label>
-              <label class="cursor-pointer">
+              <label class="cursor-pointer" title="Cité de la Musique (PP2)">
                 <input type="radio" name="f-site" value="PP2" class="peer sr-only" />
                 <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white transition">PP2</div>
               </label>
-              <label class="cursor-pointer">
+              <label class="cursor-pointer" title="Philharmonie & Cité de la Musique">
                 <input type="radio" name="f-site" value="PP1 & PP2" class="peer sr-only" />
                 <div class="text-center py-1.5 rounded-lg text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white transition">PP1+2</div>
               </label>
@@ -618,7 +586,7 @@
             <label for="f-zone" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
               Étage ou Zone <span class="text-rose-600">*</span>
             </label>
-            <input id="f-zone" type="text" required placeholder="Ex: RDC Hall, Étage 3 Nord, Sous-sol -1, Toiture..."
+            <input id="f-zone" type="text" required placeholder="Ex: Grande Salle Pierre Boulez, Amphithéâtre, Toiture..."
               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600" />
           </div>
 
@@ -657,7 +625,7 @@
             <label for="f-entreprise" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
               Entreprise intervenante <span class="text-rose-600">*</span>
             </label>
-            <input id="f-entreprise" type="text" required placeholder="Ex: Engie, Spie, Kone..."
+            <input id="f-entreprise" type="text" required placeholder="Ex: Engie, Vérelec, Kone..."
               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600" />
           </div>
 
@@ -810,7 +778,7 @@
           <label for="f-observations" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
             Observations & consignes particulières (coupures, bruit, accès, coactivité...)
           </label>
-          <textarea id="f-observations" rows="2" placeholder="Ex: Coupure électrique prévue de 07h00 à 08h15. Balisage zone accueil PP1..."
+          <textarea id="f-observations" rows="2" placeholder="Ex: Coupure électrique prévue de 07h00 à 08h15. Balisage accès artistes..."
             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"></textarea>
         </div>
 
@@ -942,7 +910,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- SCRIPT PRINCIPAL : VUE 4 SEMAINES + GLISSEMENT SEMAINE/SEMAINE + J0   -->
+  <!-- SCRIPT PRINCIPAL : ANIMATION CONTINUE LISSE + FONDU DOUX + ZOOM 2-10S -->
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -989,6 +957,11 @@
     };
     const DEFAULT_LOT_STYLE = { bar: "bg-gradient-to-r from-blue-700 to-indigo-600 border-blue-800/40", chip: "bg-indigo-50 text-indigo-800 border-indigo-200" };
 
+    // Paliers de zoom autorisés : de 2 semaines min (14 j) à 10 semaines max (70 j)
+    const ZOOM_STEPS_DAYS = [14, 21, 28, 35, 42, 56, 70];
+    const MIN_ZOOM_DAYS = 14; // 2 semaines minimum
+    const MAX_ZOOM_DAYS = 70; // 10 semaines maximum
+
     /* =========================================================================
        2. DATES CALENDAIRES EXACTES (+4 MOIS GLISSANTS JOUR PAR JOUR) & SEMAINES ISO
        ========================================================================= */
@@ -1018,7 +991,6 @@
       return copy;
     }
 
-    // Calcule exactement J0 + N mois calendaires (ex: 14 déc. -> 14 avr., et dans 2 mois : 14 févr. -> 14 juin)
     function addCalendarMonths(dateObj, monthsToAdd) {
       const y = dateObj.getFullYear();
       const m = dateObj.getMonth();
@@ -1034,7 +1006,6 @@
       return Math.round((utcB - utcA) / 86400000);
     }
 
-    // Numéro de semaine ISO-8601 (Lundi = début de semaine)
     function getISOWeekNumber(dateObj) {
       const tmp = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
       const dayNum = tmp.getUTCDay() || 7;
@@ -1057,29 +1028,20 @@
       return Math.round(bytes / 1024) + ' Ko';
     }
 
-    // Préréglages de vitesse pour la navigation douce de semaine en semaine
-    const SPEED_PRESETS = {
-      SLOW:     { weekPauseMs: 6000, weekGlideMs: 3400, rewindMs: 4200 },
-      NORMAL:   { weekPauseMs: 4000, weekGlideMs: 2400, rewindMs: 3400 },
-      MODERATE: { weekPauseMs: 2500, weekGlideMs: 1600, rewindMs: 2600 }
-    };
-
     /* =========================================================================
-       3. ÉTAT GLOBAL (DÉZOOM 4 SEMAINES = 28 JOURS & GLISSEMENT HEBDOMADAIRE)
+       3. ÉTAT GLOBAL (DÉFILEMENT CONTINU LISSE + FONDU DOUX DE FIN DE BOUCLE)
        ========================================================================= */
     let todayReal = getRealTodayMidnight();
 
     const state = {
       currentUser: null,
       anchorDate: new Date(todayReal),
-      autoFollowToday: true,        // Suit automatiquement le vrai jour J0 (avance tout seul chaque nuit à minuit !)
-      totalDays: 122,               // Recalculé dynamiquement entre J0 et J0 + 4 mois calendaires exacts
+      autoFollowToday: true,
+      totalDays: 122,
       siteFilter: 'ALL',
       tvMode: false,
-      viewMode: 'GANTT',
       compactSidebarMobile: false,
-      zoomMode: 'AUTO',             // 'AUTO' = 28 jours (4 semaines complètes sur PC/TV)
-      visibleDays: 28,
+      visibleDays: 28,              // 4 semaines par défaut (borné entre 14j = 2 sem. et 70j = 10 sem.)
       works: [],
       users: [...DEFAULT_ACCOUNTS],
       recentIds: new Set(),
@@ -1088,23 +1050,17 @@
       draftAttachments: [],
       monthSegments: [],
       weekSegments: [],
-      weekStops: [],                // Jalons hebdomadaires pour naviguer doucement de semaine en semaine
 
-      // Moteur d'animation doux Semaine par Semaine
+      // Moteur d'animation continu lisse et sans arrêt + fondu doux à la fin
       anim: {
-        playing: true,
-        pausedByModal: false,
-        isDragging: false,
-        wasDraggedRecently: false,
-        weekPauseDuration: SPEED_PRESETS.NORMAL.weekPauseMs,
-        weekGlideDuration: SPEED_PRESETS.NORMAL.weekGlideMs,
-        rewindDuration: SPEED_PRESETS.NORMAL.rewindMs,
-        mode: 'WEEK_PAUSE',         // 'WEEK_PAUSE' | 'GLIDE_TO_NEXT_WEEK' | 'END_PAUSE' | 'REWIND'
-        currentStopIdx: 0,
-        modeElapsed: 0,
-        fromProgress: 0,
-        toProgress: 0,
-        progress: 0,                // 0.0 -> 1.0 sur l'horizon glissant de 4 mois
+        isDraggingHeader: false,    // Seul le glissement du bandeau du haut met en pause l'animation !
+        sweepDurationMs: 160000,    // 2 min 40 pour glisser lentement et uniformément jusqu'au bout des 4 mois
+        fadeOutDurationMs: 1100,    // Disparition douce en fondu à la fin de l'horizon
+        fadeInDurationMs: 1100,     // Réapparition douce calée sur la date d'aujourd'hui
+        phase: 'SCROLLING',         // 'SCROLLING' | 'FADING_OUT' | 'FADING_IN'
+        fadeElapsed: 0,
+        opacity: 1,
+        progress: 0,                // 0.0 -> 1.0 continu
         lastTimestamp: null,
         dayColWidth: 44,
         maxTranslatePx: 0,
@@ -1113,23 +1069,21 @@
       }
     };
 
-    // Recalcule le nombre exact de jours pour couvrir 4 mois calendaires pleins depuis J0
     function updateHorizonTotalDays() {
       const horizonEnd = addCalendarMonths(state.anchorDate, 4);
-      // +1 jour inclusif : ex. du 14 févr. au 14 juin inclus
       state.totalDays = Math.max(115, diffDays(state.anchorDate, horizonEnd) + 1);
     }
     updateHorizonTotalDays();
 
     /* =========================================================================
-       4. EXEMPLES DE DÉMONSTRATION DTSE DENSES SUR 4 MOIS (10 CHANTIERS)
+       4. EXEMPLES DE DÉMONSTRATION DTSE SUR 4 MOIS (PHILHARMONIE & CITÉ)
        ========================================================================= */
     function createSampleScheduleAttachment(title, site, startISO, endISO) {
       const content = [
         `SERVICE DTSE — NOTE DE PLANNING CHANTIER`,
         `=========================================`,
         `Opération : ${title}`,
-        `Site      : ${site}`,
+        `Bâtiment  : ${site === 'PP1' ? 'Philharmonie de Paris (PP1)' : 'Cité de la Musique (PP2)'}`,
         `Période   : du ${startISO} au ${endISO}`,
         ``,
         `Phasage validé avec l'entreprise :`,
@@ -1157,7 +1111,7 @@
           id: "dtse_demo_1",
           objet: "Remplacement variateur CTA Nord & équilibrage aéraulique",
           site: "PP1",
-          zone: "Toiture Technique — Niv. 4",
+          zone: "Toiture Technique — Philharmonie",
           lot: "CVC / Climatisation",
           pilote: "Marc Lefèvre",
           debut: d0,
@@ -1168,7 +1122,7 @@
           marche: true,
           entreprise: "Engie Solutions",
           bureauControle: "Apave",
-          observations: "Arrêt CTA Nord le 1er jour de 06h30 à 08h00. Planning détaillé joint.",
+          observations: "Arrêt CTA Nord le 1er jour de 06h30 à 08h00 hors répétitions. Planning détaillé joint.",
           attachments: [createSampleScheduleAttachment("Remplacement variateur CTA Nord", "PP1", d0, d1)],
           createdAt: Date.now() - 90000
         },
@@ -1176,7 +1130,7 @@
           id: "dtse_demo_2",
           objet: "Relamping LED circulations & contrôle autonomie BAES",
           site: "PP2",
-          zone: "Étage 2 — Ailes Est & Ouest",
+          zone: "Cité de la Musique — Niv. 2 Est & Ouest",
           lot: "Électricité / CFO-CFA",
           pilote: "Sophie Durand",
           debut: toISODate(addDays(baseDate, 6)),
@@ -1185,7 +1139,7 @@
           pdp: true,
           pdpType: "Annuel",
           marche: true,
-          entreprise: "Spie Tertiaire",
+          entreprise: "Vérelec",
           bureauControle: "Socotec",
           observations: "Intervention en site occupé par tronçons de 15m, sans coupure générale.",
           attachments: [],
@@ -1193,9 +1147,9 @@
         },
         {
           id: "dtse_demo_3",
-          objet: "audit étanchéité terrasses & nettoyage chéneaux techniques",
+          objet: "Audit étanchéité terrasses & nettoyage chéneaux techniques",
           site: "PP1",
-          zone: "Terrasses R+5",
+          zone: "Terrasses Techniques R+5",
           lot: "Gros Œuvre / Structure",
           pilote: "Julie Moreau",
           debut: toISODate(addDays(baseDate, 15)),
@@ -1206,7 +1160,7 @@
           marche: true,
           entreprise: "Soprema Entreprises",
           bureauControle: "Aucun",
-          observations: "Accès nacelles par cour de service entre 07h00 et 16h00.",
+          observations: "Accès nacelles par cour logistique entre 07h00 et 16h00.",
           attachments: [],
           createdAt: Date.now() - 75000
         },
@@ -1225,7 +1179,7 @@
           marche: true,
           entreprise: "Chubb Sécurité",
           bureauControle: "Bureau Veritas",
-          observations: "Essais sirènes prévus entre 12h30 et 13h15 le mercredi.",
+          observations: "Essais sirènes prévus hors créneaux concerts et répétitions.",
           attachments: [],
           createdAt: Date.now() - 65000
         },
@@ -1252,7 +1206,7 @@
           id: "dtse_demo_6",
           objet: "Reprise menuiseries acoustiques & ferme-portes coupe-feu",
           site: "PP2",
-          zone: "Étage 1 — Salles de commission",
+          zone: "Foyers & Salles de répétition — Cité",
           lot: "Menuiserie / Agencement",
           pilote: "Julie Moreau",
           debut: toISODate(addDays(baseDate, 51)),
@@ -1263,15 +1217,15 @@
           marche: true,
           entreprise: "Agencement Pro",
           bureauControle: "Qualiconsult",
-          observations: "Travaux bruyants limités à la plage 07h30–09h30.",
+          observations: "Travaux bruyants limités à la plage 07h00–09h30.",
           attachments: [],
           createdAt: Date.now() - 45000
         },
         {
           id: "dtse_demo_7",
-          objet: "Modernisation motorisation portes automatiques sas principal",
+          objet: "Modernisation motorisation portes automatiques sas accueil",
           site: "PP2",
-          zone: "RDC — Hall d'accueil PP2",
+          zone: "RDC — Hall d'accueil Cité de la Musique",
           lot: "Serrurerie / Métallerie",
           pilote: "Julie Moreau",
           debut: toISODate(addDays(baseDate, 65)),
@@ -1282,15 +1236,15 @@
           marche: true,
           entreprise: "Assa Abloy Entrance",
           bureauControle: "Qualiconsult",
-          observations: "Maintien d'un flux piéton sécurisé permanent côté Est.",
+          observations: "Maintien d'un flux public sécurisé permanent côté Est.",
           attachments: [],
           createdAt: Date.now() - 35000
         },
         {
           id: "dtse_demo_8",
-          objet: "Rénovation acoustique & peinture salles de réunion Sud",
+          objet: "Rénovation acoustique & peinture loges artistes Sud",
           site: "PP1",
-          zone: "Étage 3 — Pôle Sud",
+          zone: "Étage 3 — Loges Philharmonie",
           lot: "Peinture / Sols",
           pilote: "Sophie Durand",
           debut: toISODate(addDays(baseDate, 80)),
@@ -1301,7 +1255,7 @@
           marche: true,
           entreprise: "Batidécor Tertiaire",
           bureauControle: "Aucun",
-          observations: "Peintures phase aqueuse sans odeur, salles condamnées par roulement.",
+          observations: "Peintures phase aqueuse sans odeur, loges condamnées par roulement.",
           attachments: [],
           createdAt: Date.now() - 25000
         },
@@ -1318,7 +1272,7 @@
           pdp: true,
           pdpType: "Annuel",
           marche: true,
-          entreprise: "Vérelec / Ineo",
+          entreprise: "Vérelec",
           bureauControle: "Apave",
           observations: "Aucune coupure en journée, rapport Q19 attendu sous 48h.",
           attachments: [],
@@ -1326,9 +1280,9 @@
         },
         {
           id: "dtse_demo_10",
-          objet: "Remplacement câbles de traction & variateur Ascenseur Batterie B",
+          objet: "Remplacement câbles de traction & variateur Monte-charge Scène",
           site: "PP2",
-          zone: "Gaine Ascenseur B (SS1 à R+5)",
+          zone: "Gaine Monte-charge B (SS1 à R+4)",
           lot: "Ascenseurs / Levage",
           pilote: "Karim Benali",
           debut: toISODate(addDays(baseDate, 104)),
@@ -1339,7 +1293,7 @@
           marche: true,
           entreprise: "Kone France",
           bureauControle: "Apave",
-          observations: "Ascenseur A maintenu en service continu pendant toute l'immobilisation.",
+          observations: "Appareil A maintenu en service continu pendant toute l'immobilisation.",
           attachments: [],
           createdAt: Date.now() - 10000
         }
@@ -1355,9 +1309,9 @@
     let activeNamespace = APP_NAMESPACE;
     let broadcastChannel = null;
 
-    const SESSION_MEM_KEY = 'dtse_planning_session_v3';
-    const FALLBACK_WORKS_KEY = 'dtse_planning_works_4w_v3';
-    const FALLBACK_USERS_KEY = 'dtse_planning_users_v3';
+    const SESSION_MEM_KEY = 'dtse_planning_session_v4';
+    const FALLBACK_WORKS_KEY = 'dtse_planning_works_philharmonie_v4';
+    const FALLBACK_USERS_KEY = 'dtse_planning_users_v4';
 
     function showDomainHelperBanner(errCode) {
       const banner = document.getElementById('firebase-domain-banner');
@@ -1395,7 +1349,6 @@
 
             activeNamespace = APP_NAMESPACE;
             useFirestore = true;
-            updateSyncBadge("LIVE CLOUD • DTSE", true);
             subscribeFirestoreCollections();
             return;
           } catch (err) {
@@ -1422,7 +1375,6 @@
 
           activeNamespace = typeof __app_id !== 'undefined' ? __app_id : APP_NAMESPACE;
           useFirestore = true;
-          updateSyncBadge("APERÇU SANDBOX", false);
           subscribeFirestoreCollections();
           return;
         } catch (sandboxErr) {
@@ -1431,19 +1383,7 @@
       }
 
       useFirestore = false;
-      updateSyncBadge("MODE LOCAL", false);
       initLocalFallback();
-    }
-
-    function updateSyncBadge(text, isProductionCloud = false) {
-      const el = document.getElementById('sync-badge-text');
-      const badge = document.getElementById('sync-badge');
-      if (el) el.textContent = text;
-      if (badge) {
-        badge.className = isProductionCloud
-          ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-300 shrink-0 shadow-2xs'
-          : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0';
-      }
     }
 
     function subscribeFirestoreCollections() {
@@ -1603,7 +1543,7 @@
     }
 
     /* =========================================================================
-       6. NOTIFICATION TEMPS RÉEL & BASCULE AUTOMATIQUE JOUR APRÈS JOUR (MINUIT)
+       6. NOTIFICATION TEMPS RÉEL & DÉCALAGE AUTOMATIQUE JOUR APRÈS JOUR (MINUIT)
        ========================================================================= */
     let toastTimer = null;
     function triggerRealtimeNotification(item, changeType) {
@@ -1622,8 +1562,6 @@
       }
     }
 
-    // Vérifie toutes les 30 secondes si on a changé de jour calendaire (crucial pour un écran TV allumé 24h/24 et 7j/7)
-    // Garantit que jour après jour (et dans 2 mois, 6 mois, 1 an), la fenêtre glisse toute seule de J0 à J0 + 4 mois !
     function checkDailyRollover() {
       const freshToday = getRealTodayMidnight();
       if (toISODate(freshToday) !== toISODate(todayReal)) {
@@ -1633,7 +1571,6 @@
           updateHorizonTotalDays();
           renderAll();
         } else {
-          // Même si une date manuelle était inspectée, on rafraîchit le marqueur "Aujourd'hui"
           renderAll();
         }
       }
@@ -1649,34 +1586,32 @@
         txt.textContent = 'Suivi Jour/Jour Auto';
       } else {
         pill.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shrink-0';
-        txt.textContent = `Simulation J0 : ${formatShortFR(state.anchorDate)}`;
+        txt.textContent = `Départ fixé : ${formatShortFR(state.anchorDate)}`;
       }
     }
 
     /* =========================================================================
-       7. CALCUL DES SEGMENTS DE MOIS, SEMAINES ISO & JALONS HEBDOMADAIRES
+       7. SEGMENTS DE MOIS, SEMAINES ISO & ZOOM BORNÉ (2 SEMAINES À 10 SEMAINES)
        ========================================================================= */
     const MONTH_LONG_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const MONTH_SHORT_FR = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
     const DAY_LETTER_FR = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
     const DAY_SHORT_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
-    function computeCalendarSegmentsAndWeekStops() {
+    function computeCalendarSegments() {
       updateHorizonTotalDays();
       const total = state.totalDays;
 
-      // 1. Segments Mensuels
       const mSegments = [];
       let curMKey = null;
       let curMSeg = null;
 
-      // 2. Segments Hebdomadaires (Lundi -> Dimanche, Semaines ISO)
       const wSegments = [];
       let curWSeg = null;
 
       for (let i = 0; i < total; i++) {
         const d = addDays(state.anchorDate, i);
-        const dow = d.getDay(); // 1 = Lundi
+        const dow = d.getDay();
 
         // Mois
         const mKey = `${d.getFullYear()}-${d.getMonth()}`;
@@ -1696,7 +1631,7 @@
           curMSeg.daysCount++;
         }
 
-        // Semaines (nouveau bloc à J0 ou chaque Lundi)
+        // Semaines ISO
         const isoW = getISOWeekNumber(d);
         if (i === 0 || dow === 1) {
           if (curWSeg) {
@@ -1722,68 +1657,15 @@
       state.weekSegments = wSegments;
     }
 
-    // Construit la liste des arrêts hebdomadaires (de semaine en semaine jusqu'à la fin des 4 mois)
-    function computeWeeklyStops() {
-      const maxOffsetDays = Math.max(1, state.totalDays - state.visibleDays);
-      const stops = [];
-
-      // Premier arrêt : toujours J0 (jour actuel, ex: Aujourd'hui)
-      const firstDate = state.anchorDate;
-      stops.push({
-        dayIdx: 0,
-        progress: 0,
-        weekNum: getISOWeekNumber(firstDate),
-        label: `Sem. ${getISOWeekNumber(firstDate)} (${formatShortFR(firstDate)})`
-      });
-
-      // Arrêts suivants : chaque Lundi calendaire espacé d'au moins 3 jours de J0, puis semaine par semaine !
-      state.weekSegments.forEach((wSeg) => {
-        if (wSeg.startDayIdx >= 3 && wSeg.startDayIdx < maxOffsetDays) {
-          stops.push({
-            dayIdx: wSeg.startDayIdx,
-            progress: Math.min(1, wSeg.startDayIdx / maxOffsetDays),
-            weekNum: wSeg.weekNum,
-            label: `Semaine ${wSeg.weekNum} (${formatShortFR(wSeg.startDate)})`
-          });
-        }
-      });
-
-      // Dernier arrêt : la fin exacte de l'horizon de 4 mois (les 4 dernières semaines)
-      const lastStop = stops[stops.length - 1];
-      if (!lastStop || lastStop.progress < 0.985) {
-        const endStartD = addDays(state.anchorDate, maxOffsetDays);
-        stops.push({
-          dayIdx: maxOffsetDays,
-          progress: 1,
-          weekNum: getISOWeekNumber(endStartD),
-          label: `Semaine ${getISOWeekNumber(endStartD)} (Fin horizon 4 mois)`
-        });
-      } else {
-        lastStop.progress = 1;
-        lastStop.dayIdx = maxOffsetDays;
-      }
-
-      state.weekStops = stops;
-      if (state.anim.currentStopIdx >= stops.length) {
-        state.anim.currentStopIdx = 0;
-      }
-    }
-
     function measureResponsiveViewport() {
       const viewport = document.getElementById('calendar-header-viewport');
       if (!viewport) return;
       const vw = viewport.clientWidth || window.innerWidth;
 
-      if (state.zoomMode !== 'AUTO') {
-        state.visibleDays = Number(state.zoomMode);
-      } else {
-        // DÉZOOM PAR DÉFAUT : 4 semaines pleines (28 jours) sur PC & TV, 2 semaines sur tablette, 1 semaine sur mobile
-        if (window.innerWidth < 640) state.visibleDays = 7;
-        else if (window.innerWidth < 1024) state.visibleDays = 14;
-        else state.visibleDays = 28;
-      }
+      // Garantit strictement l'affichage entre 2 semaines min (14 jours) et 10 semaines max (70 jours)
+      state.visibleDays = Math.max(MIN_ZOOM_DAYS, Math.min(MAX_ZOOM_DAYS, Number(state.visibleDays) || 28));
 
-      state.anim.dayColWidth = Math.max(24, vw / state.visibleDays);
+      state.anim.dayColWidth = vw / state.visibleDays;
       const totalTrackWidth = state.anim.dayColWidth * state.totalDays;
       state.anim.maxTranslatePx = Math.max(0, totalTrackWidth - vw);
 
@@ -1794,22 +1676,26 @@
         const nbWeeks = Math.round((state.visibleDays / 7) * 10) / 10;
         weeksCountLabel.textContent = `Vue ${nbWeeks} sem. (${state.visibleDays} j)`;
       }
+
+      const zoomSelect = document.getElementById('zoom-select');
+      if (zoomSelect && zoomSelect.value !== String(state.visibleDays)) {
+        zoomSelect.value = String(state.visibleDays);
+      }
     }
 
     /* =========================================================================
-       8. RENDU HAUTE DENSITÉ (4 SEMAINES VISIBLES + TRIPLE EN-TÊTE CALENDRIER)
+       8. RENDU DU PLANNING GANTT (ADAPTATIF DE 2 SEMAINES À 10 SEMAINES)
        ========================================================================= */
     function renderAll() {
-      computeCalendarSegmentsAndWeekStops();
+      computeCalendarSegments();
       measureResponsiveViewport();
-      computeWeeklyStops();
       updateRollingLivePillUI();
       renderHeaderDatesAndNavigation();
       renderCalendarHeader();
       renderGanttRows();
-      renderCardsView();
       updateStats();
       applyTrackTransform();
+      applyFadeOpacity();
       lucide.createIcons();
     }
 
@@ -1818,13 +1704,12 @@
       const endD = addDays(startD, state.totalDays - 1);
 
       document.getElementById('header-date-range').textContent =
-        `Fenêtre glissante 4 mois : du ${formatFullFR(startD)} au ${formatFullFR(endD)} (${state.weekSegments.length} sem.)`;
+        `Horizon glissant 4 mois : du ${formatFullFR(startD)} au ${formatFullFR(endD)} (${state.weekSegments.length} semaines)`;
 
       document.getElementById('prog-start-label').textContent = formatShortFR(startD);
       document.getElementById('prog-end-label').textContent = formatShortFR(endD);
       document.getElementById('anchor-date-input').value = toISODate(startD);
 
-      // Repères de semaines sur la jauge de progression
       const ticksContainer = document.getElementById('scrubber-week-ticks');
       if (ticksContainer) {
         ticksContainer.innerHTML = state.weekSegments.slice(1).map((wSeg) => {
@@ -1833,7 +1718,6 @@
         }).join('');
       }
 
-      // Boutons d'accès direct aux Mois couverts par les 4 mois glissants
       const navContainer = document.getElementById('month-nav-buttons');
       if (!navContainer) return;
 
@@ -1875,25 +1759,26 @@
         `;
       }).join('');
 
-      // 2. Niveau Intermédiaire : SEMAINES ISO (Idéal pour lire les 4 semaines à l'écran !)
+      // 2. Niveau Intermédiaire : SEMAINES ISO
       weeksBand.innerHTML = state.weekSegments.map((wSeg, idx) => {
         const segW = wSeg.daysCount * colW;
         const bgClass = idx % 2 === 0 ? 'bg-blue-50/75 text-blue-900' : 'bg-white text-slate-800';
         let label = `S${wSeg.weekNum}`;
         if (segW >= 150) {
           label = `Semaine ${wSeg.weekNum} • ${wSeg.startDate.getDate()} ${MONTH_SHORT_FR[wSeg.startDate.getMonth()]} – ${wSeg.endDate.getDate()} ${MONTH_SHORT_FR[wSeg.endDate.getMonth()]}`;
-        } else if (segW >= 75) {
+        } else if (segW >= 72) {
           label = `Sem. ${wSeg.weekNum} (${wSeg.startDate.getDate()}–${wSeg.endDate.getDate()})`;
         }
         return `
-          <div style="width:${segW}px" class="shrink-0 border-r border-blue-200 px-1.5 flex items-center justify-center text-[10px] font-extrabold ${bgClass} overflow-hidden" title="Semaine ${wSeg.weekNum}">
+          <div style="width:${segW}px" class="shrink-0 border-r border-blue-200 px-1 flex items-center justify-center text-[10px] font-extrabold ${bgClass} overflow-hidden" title="Semaine ${wSeg.weekNum}">
             <span class="truncate">${label}</span>
           </div>
         `;
       }).join('');
 
-      // 3. Niveau Inférieur : JOURS (Adapté au dézoom 28–42 jours)
+      // 3. Niveau Inférieur : JOURS (lisible même en dézoom max 10 semaines = 70 jours !)
       const todayISO = toISODate(todayReal);
+      const isUltraTight = colW < 22;
       const isTight = colW < 42;
       let daysHTML = '';
 
@@ -1916,9 +1801,9 @@
 
         daysHTML += `
           <div style="width:${colW}px"
-            class="shrink-0 h-full border-r border-slate-200/90 ${leftBorderClass} px-0.5 flex flex-col items-center justify-center relative ${isWeekend ? 'weekend-header-cell text-slate-400' : 'bg-white text-slate-700'} ${isToday ? '!bg-emerald-50 ring-1 ring-inset ring-emerald-400' : ''}">
-            <span class="text-[9px] font-bold uppercase leading-none ${isToday ? 'text-emerald-700' : isWeekend ? 'text-slate-400' : 'text-slate-500'}">${dayLabel}</span>
-            <span class="${isTight ? 'text-xs' : 'text-sm'} font-extrabold leading-tight mt-0.5 ${isToday ? 'text-emerald-700' : isWeekend ? 'text-slate-400' : 'text-slate-900'}">${String(d.getDate()).padStart(2, '0')}</span>
+            class="shrink-0 h-full border-r border-slate-200/90 ${leftBorderClass} flex flex-col items-center justify-center relative overflow-hidden ${isWeekend ? 'weekend-header-cell text-slate-400' : 'bg-white text-slate-700'} ${isToday ? '!bg-emerald-50 ring-1 ring-inset ring-emerald-400' : ''}">
+            ${!isUltraTight ? `<span class="text-[8px] sm:text-[9px] font-bold uppercase leading-none ${isToday ? 'text-emerald-700' : isWeekend ? 'text-slate-400' : 'text-slate-500'}">${dayLabel}</span>` : ''}
+            <span class="${isUltraTight ? 'text-[9px]' : isTight ? 'text-[11px]' : 'text-sm'} font-extrabold leading-tight ${!isUltraTight ? 'mt-0.5' : ''} ${isToday ? 'text-emerald-700' : isWeekend ? 'text-slate-400' : 'text-slate-900'}">${d.getDate()}</span>
           </div>
         `;
       }
@@ -1940,15 +1825,14 @@
 
     function getSiteBadgeHTML(site) {
       if (site === 'PP1') {
-        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-blue-700 text-white shrink-0 leading-none">PP1</span>`;
+        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-blue-700 text-white shrink-0 leading-none" title="Philharmonie de Paris">PP1</span>`;
       }
       if (site === 'PP2') {
-        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-500 text-white shrink-0 leading-none">PP2</span>`;
+        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-500 text-white shrink-0 leading-none" title="Cité de la Musique">PP2</span>`;
       }
-      return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white shrink-0 leading-none">PP1+2</span>`;
+      return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white shrink-0 leading-none" title="Philharmonie & Cité de la Musique">PP1+2</span>`;
     }
 
-    // Rendu DOM dézoomé & haute densité : affiche plus de lignes à l'écran et garde les infos lisibles même sur barres courtes
     function renderGanttRows() {
       const container = document.getElementById('gantt-rows-container');
       const emptyState = document.getElementById('empty-state');
@@ -1968,12 +1852,10 @@
       const colW = state.anim.dayColWidth;
       const trackWidth = colW * state.totalDays;
 
-      // Marqueur Aujourd'hui
       const todayOffset = diffDays(state.anchorDate, todayReal);
       const showTodayLine = todayOffset >= 0 && todayOffset < state.totalDays;
       const todayLeftPx = todayOffset * colW;
 
-      // Repères visuels verticaux de chaque Lundi (début de semaine) et début de mois
       const weekLinesHTML = state.weekSegments.slice(1).map((wSeg) =>
         `<div style="left:${wSeg.startDayIdx * colW}px" class="absolute inset-y-0 w-px bg-blue-200/75 pointer-events-none"></div>`
       ).join('');
@@ -1982,7 +1864,6 @@
         `<div style="left:${mSeg.startDayIdx * colW}px" class="absolute inset-y-0 w-0.5 bg-indigo-300/90 pointer-events-none"></div>`
       ).join('');
 
-      // Colonne gauche plus compacte pour maximiser la largeur des 4 semaines tout en affichant Lot + Zone + Entreprise + Pilote
       const sidebarWidthClass = state.compactSidebarMobile
         ? 'w-28 sm:w-56 lg:w-68 xl:w-76'
         : 'w-40 sm:w-56 lg:w-68 xl:w-76';
@@ -2005,9 +1886,9 @@
         const clampedEnd = Math.min(state.totalDays - 1, rawEndIdx);
         const spanDays = Math.max(1, clampedEnd - clampedStart + 1);
 
-        const barLeftPx = clampedStart * colW + 2;
-        const barWidthPx = Math.max(colW - 4, spanDays * colW - 4);
-        const isNarrowBar = barWidthPx < 175;
+        const barLeftPx = clampedStart * colW + 1.5;
+        const barWidthPx = Math.max(Math.min(colW - 2, 10), spanDays * colW - 3);
+        const isNarrowBar = barWidthPx < 165;
 
         const isNew = state.recentIds.has(w.id);
         const hasObs = Boolean(w.observations && w.observations.trim().length > 0);
@@ -2027,7 +1908,7 @@
 
         rowsHTML += `
           <div class="row-height-item flex min-h-[60px] sm:min-h-[64px] ${zebraBg} hover:bg-blue-50/35 transition group">
-            <!-- Colonne Fixe Gauche enrichie & compacte -->
+            <!-- Colonne Fixe Gauche -->
             <div data-work-id="${w.id}" class="work-clickable left-sidebar-col ${sidebarWidthClass} shrink-0 border-r border-slate-300 px-2 sm:px-3 py-1.5 bg-white group-hover:bg-blue-50/20 flex flex-col justify-center cursor-pointer z-10 transition-all">
               <div class="flex items-center gap-1 mb-0.5">
                 ${getSiteBadgeHTML(w.site)}
@@ -2047,8 +1928,8 @@
               </div>
             </div>
 
-            <!-- Piste Gantt 4 mois dézoomée à 4 semaines -->
-            <div class="flex-1 overflow-hidden relative">
+            <!-- Piste Gantt avec fondu synchronisé en fin de boucle -->
+            <div class="flex-1 overflow-hidden relative gantt-fade-stage">
               <div class="gantt-row-track gpu-track gantt-grid-bg h-full relative" style="width:${trackWidth}px">
                 ${weekLinesHTML}
                 ${monthLinesHTML}
@@ -2073,16 +1954,18 @@
                     ` : ''}
                   </div>
 
-                  <div class="flex items-center justify-between gap-1.5 text-[10px] text-white/95 font-medium mt-0.5 overflow-hidden leading-tight">
-                    <span class="truncate">
-                      <strong>${escapeHTML(w.entreprise)}</strong>${!isNarrowBar ? ` • ${escapeHTML(w.zone)} • ${escapeHTML(w.pilote)}` : ''}
-                    </span>
-                    ${barWidthPx >= 115 ? `
-                      <span class="text-[9px] font-bold bg-black/25 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 leading-none">
-                        ${formatShortFR(dStart)} → ${formatShortFR(dEnd)} (${spanDays}j)
+                  ${barWidthPx >= 75 ? `
+                    <div class="flex items-center justify-between gap-1.5 text-[10px] text-white/95 font-medium mt-0.5 overflow-hidden leading-tight">
+                      <span class="truncate">
+                        <strong>${escapeHTML(w.entreprise)}</strong>${!isNarrowBar ? ` • ${escapeHTML(w.zone)} • ${escapeHTML(w.pilote)}` : ''}
                       </span>
-                    ` : ''}
-                  </div>
+                      ${barWidthPx >= 120 ? `
+                        <span class="text-[9px] font-bold bg-black/25 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 leading-none">
+                          ${formatShortFR(dStart)} → ${formatShortFR(dEnd)} (${spanDays}j)
+                        </span>
+                      ` : ''}
+                    </div>
+                  ` : ''}
                 </div>
               </div>
             </div>
@@ -2094,91 +1977,8 @@
 
       container.querySelectorAll('.work-clickable').forEach((el) => {
         el.addEventListener('click', () => {
-          if (state.anim.wasDraggedRecently) return;
           openWorkDetailModal(el.getAttribute('data-work-id'));
         });
-      });
-    }
-
-    function renderCardsView() {
-      const container = document.getElementById('cards-view-container');
-      if (!container) return;
-
-      const works = getFilteredWorks();
-      if (works.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-            <p class="text-sm font-bold text-slate-700">Aucune opération planifiée sur ces 4 mois.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const groups = new Map();
-      state.monthSegments.forEach((seg) => groups.set(seg.key, { label: seg.labelLong, items: [] }));
-
-      works.forEach((w) => {
-        const dStart = parseISODate(w.debut);
-        const clamped = dStart < state.anchorDate ? state.anchorDate : dStart;
-        const key = `${clamped.getFullYear()}-${clamped.getMonth()}`;
-        if (!groups.has(key)) {
-          groups.set(key, { label: `${MONTH_LONG_FR[clamped.getMonth()]} ${clamped.getFullYear()}`, items: [] });
-        }
-        groups.get(key).items.push(w);
-      });
-
-      let html = '';
-      groups.forEach((grp) => {
-        if (grp.items.length === 0) return;
-        html += `
-          <div>
-            <div class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs py-1.5 mb-2.5 flex items-center justify-between border-b border-slate-200">
-              <h3 class="text-sm font-extrabold text-blue-900 uppercase tracking-wide">${grp.label}</h3>
-              <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">${grp.items.length} chantier(s)</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${grp.items.map((w) => {
-                const lotStyle = LOT_STYLES[w.lot] || DEFAULT_LOT_STYLE;
-                const dStart = parseISODate(w.debut);
-                const dEnd = parseISODate(w.fin);
-                const attCount = Array.isArray(w.attachments) ? w.attachments.length : 0;
-                return `
-                  <div data-work-id="${w.id}" class="card-work-item bg-white border border-slate-200 hover:border-blue-400 rounded-2xl p-3.5 shadow-2xs cursor-pointer transition space-y-2">
-                    <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                      <div class="flex items-center gap-1.5">
-                        ${getSiteBadgeHTML(w.site)}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${lotStyle.chip}">${escapeHTML(w.lot)}</span>
-                      </div>
-                      <span class="text-[11px] font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
-                        S${getISOWeekNumber(dStart)} • ${formatShortFR(dStart)} → ${formatShortFR(dEnd)}
-                      </span>
-                    </div>
-                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">${escapeHTML(w.objet)}</h4>
-                    <div class="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
-                      <span><strong>Zone :</strong> ${escapeHTML(w.zone)}</span>
-                      <span><strong>Entr. :</strong> ${escapeHTML(w.entreprise)}</span>
-                      <span><strong>Pilote :</strong> ${escapeHTML(w.pilote)}</span>
-                    </div>
-                    <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded ${w.hasPlanning ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
-                        ${w.hasPlanning ? '✓ Planning reçu' : 'Sans planning'}
-                      </span>
-                      <div class="flex items-center gap-1">
-                        ${attCount > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">📎 ${attCount}</span>` : ''}
-                        ${w.observations ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">⚠ Obs</span>` : ''}
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      });
-
-      container.innerHTML = html;
-      container.querySelectorAll('.card-work-item').forEach((card) => {
-        card.addEventListener('click', () => openWorkDetailModal(card.getAttribute('data-work-id')));
       });
     }
 
@@ -2197,10 +1997,18 @@
     }
 
     /* =========================================================================
-       9. MOTEUR D'ANIMATION DOUX DE SEMAINE EN SEMAINE (SUR 4 SEMAINES VISIBLES)
+       9. MOTEUR D'ANIMATION CONTINU ULTRA-LISSE SANS ARRÊT + FONDU DOUX À J0
        ========================================================================= */
-    function easeInOutSine(t) {
-      return -(Math.cos(Math.PI * t) - 1) / 2;
+    function easeInOutQuad(t) {
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+
+    function applyFadeOpacity() {
+      const stages = document.getElementsByClassName('gantt-fade-stage');
+      const op = state.anim.opacity.toFixed(3);
+      for (let i = 0; i < stages.length; i++) {
+        stages[i].style.opacity = op;
+      }
     }
 
     function applyTrackTransform() {
@@ -2215,16 +2023,16 @@
         rowTracks[i].style.transform = transformValue;
       }
 
-      // Mise à jour de la barre de progression globale (le curseur représente la fenêtre de 4 semaines)
+      // Barre de progression globale
       const thumb = document.getElementById('timeline-thumb');
       if (thumb) {
-        const thumbWidthPct = Math.max(10, Math.min(100, (state.visibleDays / state.totalDays) * 100));
+        const thumbWidthPct = Math.max(8, Math.min(100, (state.visibleDays / state.totalDays) * 100));
         const maxLeftPct = 100 - thumbWidthPct;
         thumb.style.width = `${thumbWidthPct.toFixed(2)}%`;
         thumb.style.left = `${(state.anim.progress * maxLeftPct).toFixed(2)}%`;
       }
 
-      // Affichage de la fenêtre de 4 semaines actuellement à l'écran (ex: S51 → S02 • 14 déc. → 10 janv.)
+      // Fenêtre visible actuelle
       const maxOffsetDays = Math.max(1, state.totalDays - state.visibleDays);
       const currentStartDay = Math.round(state.anim.progress * maxOffsetDays);
       const visStart = addDays(state.anchorDate, currentStartDay);
@@ -2258,79 +2066,26 @@
       });
     }
 
-    function jumpToWeekStopIndex(stopIdx) {
-      const stops = state.weekStops;
-      if (!stops.length) return;
-      const clampedIdx = Math.max(0, Math.min(stops.length - 1, stopIdx));
-
-      state.anim.currentStopIdx = clampedIdx;
-      state.anim.progress = stops[clampedIdx].progress;
-      state.anim.mode = clampedIdx >= stops.length - 1 ? 'END_PAUSE' : 'WEEK_PAUSE';
-      state.anim.modeElapsed = 0;
-      applyTrackTransform();
-      updatePhaseText();
-    }
-
-    function jumpRelativeWeek(delta) {
-      const stops = state.weekStops;
-      if (!stops.length) return;
-
-      // Identifier le jalon hebdomadaire le plus proche de la position courante
-      let nearestIdx = 0;
-      let bestDist = Infinity;
-      stops.forEach((st, idx) => {
-        const dist = Math.abs(state.anim.progress - st.progress);
-        if (dist < bestDist) {
-          bestDist = dist;
-          nearestIdx = idx;
-        }
-      });
-
-      const nextIdx = (nearestIdx + delta + stops.length) % stops.length;
-      jumpToWeekStopIndex(nextIdx);
-    }
-
     function jumpToMonthSegment(monthIdx) {
       const seg = state.monthSegments[monthIdx];
       if (!seg) return;
       const maxOffsetDays = Math.max(1, state.totalDays - state.visibleDays);
       const targetProg = Math.min(1, Math.max(0, seg.startDayIdx / maxOffsetDays));
 
-      // Trouver le jalon hebdomadaire le plus proche de ce début de mois
-      let nearestStop = 0;
-      let minDiff = Infinity;
-      state.weekStops.forEach((st, idx) => {
-        const d = Math.abs(st.progress - targetProg);
-        if (d < minDiff) {
-          minDiff = d;
-          nearestStop = idx;
-        }
-      });
-
+      state.anim.phase = 'SCROLLING';
+      state.anim.opacity = 1;
       state.anim.progress = targetProg;
-      state.anim.currentStopIdx = nearestStop;
-      state.anim.mode = 'WEEK_PAUSE';
-      state.anim.modeElapsed = 0;
+      applyFadeOpacity();
       applyTrackTransform();
       updatePhaseText();
     }
 
     function setManualProgress(newRatio) {
       const clamped = Math.max(0, Math.min(1, newRatio));
+      state.anim.phase = 'SCROLLING';
+      state.anim.opacity = 1;
       state.anim.progress = clamped;
-
-      const stops = state.weekStops;
-      let prevIdx = 0;
-      stops.forEach((st, idx) => {
-        if (clamped >= st.progress - 0.005) prevIdx = idx;
-      });
-
-      state.anim.currentStopIdx = Math.min(prevIdx, Math.max(0, stops.length - 2));
-      state.anim.fromProgress = clamped;
-      state.anim.toProgress = stops[Math.min(stops.length - 1, state.anim.currentStopIdx + 1)]?.progress ?? 1;
-      state.anim.mode = 'WEEK_PAUSE';
-      state.anim.modeElapsed = 0;
-
+      applyFadeOpacity();
       applyTrackTransform();
       updatePhaseText();
     }
@@ -2338,12 +2093,14 @@
     function updatePhaseText() {
       const el = document.getElementById('phase-indicator');
       if (!el) return;
-      if (state.viewMode === 'CARDS') {
-        el.textContent = "Vue Cartes mensuelles active";
+
+      if (state.anim.isDraggingHeader) {
+        el.textContent = "Glissement manuel en cours • Relâchez pour reprendre le défilement";
         return;
       }
-      if (!state.anim.playing || state.anim.pausedByModal || state.anim.isDragging) {
-        el.textContent = "Pause • Navigation libre sur les 4 mois";
+
+      if (state.anim.phase === 'FADING_OUT' || state.anim.phase === 'FADING_IN') {
+        el.textContent = "Retour en douceur à la date d'aujourd'hui...";
         return;
       }
 
@@ -2351,79 +2108,65 @@
       const currentStartDay = Math.round(state.anim.progress * maxOffsetDays);
       const visStart = addDays(state.anchorDate, currentStartDay);
       const visEnd = addDays(visStart, state.visibleDays - 1);
-      const sW = getISOWeekNumber(visStart);
-      const eW = getISOWeekNumber(visEnd);
-
-      if (state.anim.mode === 'WEEK_PAUSE') {
-        el.textContent = `Lecture 4 sem. : S${sW} à S${eW} (${formatShortFR(visStart)} → ${formatShortFR(visEnd)})`;
-      } else if (state.anim.mode === 'GLIDE_TO_NEXT_WEEK') {
-        el.textContent = `Glissement doux vers la semaine suivante...`;
-      } else if (state.anim.mode === 'END_PAUSE') {
-        el.textContent = `Fin de l'horizon 4 mois (S${sW} → S${eW}) • Retour J0 imminent`;
-      } else {
-        el.textContent = `Retour fluide vers la semaine actuelle (J0)...`;
-      }
+      el.textContent = `Glissement continu • ${formatShortFR(visStart)} → ${formatShortFR(visEnd)}`;
     }
 
+    // Boucle 60 FPS : ne s'arrête JAMAIS sauf quand l'utilisateur attrape l'en-tête supérieur (ou la jauge) pour glisser !
     function animationFrameLoop(timestamp) {
       if (state.anim.lastTimestamp === null) state.anim.lastTimestamp = timestamp;
-      const dt = Math.min(80, timestamp - state.anim.lastTimestamp);
+      const dt = Math.min(64, timestamp - state.anim.lastTimestamp);
       state.anim.lastTimestamp = timestamp;
 
-      if (state.viewMode === 'GANTT' && state.anim.playing && !state.anim.pausedByModal && !state.anim.isDragging) {
-        const stops = state.weekStops;
-        if (stops.length > 1) {
-          state.anim.modeElapsed += dt;
+      if (!state.anim.isDraggingHeader && state.anim.maxTranslatePx > 0) {
+        if (state.anim.phase === 'SCROLLING') {
+          // Avancée strictement linéaire, lente et sans aucun à-coup ni arrêt
+          state.anim.progress += dt / state.anim.sweepDurationMs;
 
-          if (state.anim.mode === 'WEEK_PAUSE') {
-            if (state.anim.modeElapsed >= state.anim.weekPauseDuration) {
-              const nextIdx = state.anim.currentStopIdx + 1;
-              if (nextIdx >= stops.length) {
-                state.anim.mode = 'END_PAUSE';
-                state.anim.modeElapsed = 0;
-              } else {
-                state.anim.fromProgress = state.anim.progress;
-                state.anim.toProgress = stops[nextIdx].progress;
-                state.anim.mode = 'GLIDE_TO_NEXT_WEEK';
-                state.anim.modeElapsed = 0;
-              }
-            }
-          } else if (state.anim.mode === 'GLIDE_TO_NEXT_WEEK') {
-            const raw = Math.min(1, state.anim.modeElapsed / state.anim.weekGlideDuration);
-            state.anim.progress = state.anim.fromProgress + (state.anim.toProgress - state.anim.fromProgress) * easeInOutSine(raw);
-
-            if (raw >= 1) {
-              state.anim.progress = state.anim.toProgress;
-              state.anim.currentStopIdx++;
-              if (state.anim.currentStopIdx >= stops.length - 1) {
-                state.anim.mode = 'END_PAUSE';
-              } else {
-                state.anim.mode = 'WEEK_PAUSE';
-              }
-              state.anim.modeElapsed = 0;
-            }
-          } else if (state.anim.mode === 'END_PAUSE') {
+          if (state.anim.progress >= 1) {
             state.anim.progress = 1;
-            if (state.anim.modeElapsed >= state.anim.weekPauseDuration) {
-              state.anim.mode = 'REWIND';
-              state.anim.modeElapsed = 0;
-            }
-          } else if (state.anim.mode === 'REWIND') {
-            const raw = Math.min(1, state.anim.modeElapsed / state.anim.rewindDuration);
-            state.anim.progress = 1 - easeInOutSine(raw);
-            if (raw >= 1) {
-              state.anim.progress = 0;
-              state.anim.currentStopIdx = 0;
-              state.anim.mode = 'WEEK_PAUSE';
-              state.anim.modeElapsed = 0;
-            }
+            state.anim.phase = 'FADING_OUT';
+            state.anim.fadeElapsed = 0;
           }
-
           applyTrackTransform();
-          updatePhaseText();
+        } else if (state.anim.phase === 'FADING_OUT') {
+          // Arrivé tout au bout : disparition douce en fondu
+          state.anim.fadeElapsed += dt;
+          const t = Math.min(1, state.anim.fadeElapsed / state.anim.fadeOutDurationMs);
+          state.anim.opacity = 1 - easeInOutQuad(t);
+          applyFadeOpacity();
+
+          if (t >= 1) {
+            // Pendant que l'écran est fondu (opacity 0), remise à la date d'aujourd'hui (J0)
+            todayReal = getRealTodayMidnight();
+            if (state.autoFollowToday && toISODate(state.anchorDate) !== toISODate(todayReal)) {
+              state.anchorDate = new Date(todayReal);
+              renderAll();
+            }
+            state.anim.progress = 0;
+            applyTrackTransform();
+
+            state.anim.phase = 'FADING_IN';
+            state.anim.fadeElapsed = 0;
+          }
+        } else if (state.anim.phase === 'FADING_IN') {
+          // Réapparition douce au début (date d'aujourd'hui) tout en reprenant déjà sa glisse très lente
+          state.anim.fadeElapsed += dt;
+          const t = Math.min(1, state.anim.fadeElapsed / state.anim.fadeInDurationMs);
+          state.anim.opacity = easeInOutQuad(t);
+          state.anim.progress = Math.min(1, state.anim.progress + (dt / state.anim.sweepDurationMs));
+          applyFadeOpacity();
+          applyTrackTransform();
+
+          if (t >= 1) {
+            state.anim.opacity = 1;
+            state.anim.phase = 'SCROLLING';
+            applyFadeOpacity();
+          }
         }
 
-        // Auto-scroll vertical très doux en Mode TV si la liste dépasse la hauteur de l'écran
+        updatePhaseText();
+
+        // Auto-scroll vertical très doux en Mode TV si la liste dépasse l'écran
         if (state.tvMode) {
           const scroller = document.getElementById('gantt-body-scroll');
           if (scroller && scroller.scrollHeight > scroller.clientHeight + 12) {
@@ -2718,9 +2461,6 @@
        12. MODALES CRÉATION / ÉDITION / FICHE DÉTAIL / UTILISATEURS
        ========================================================================= */
     function openWorkModal(editItem = null) {
-      state.anim.pausedByModal = true;
-      updatePhaseText();
-
       const modal = document.getElementById('work-modal');
       const title = document.getElementById('work-modal-title');
       const submitLabel = document.getElementById('work-submit-label');
@@ -2796,8 +2536,6 @@
 
     function closeWorkModal() {
       document.getElementById('work-modal').classList.add('hidden');
-      state.anim.pausedByModal = false;
-      updatePhaseText();
     }
 
     function openWorkDetailModal(workId) {
@@ -2805,8 +2543,6 @@
       if (!w) return;
 
       state.selectedWorkId = workId;
-      state.anim.pausedByModal = true;
-      updatePhaseText();
 
       const lotStyle = LOT_STYLES[w.lot] || DEFAULT_LOT_STYLE;
       const planningBadge = w.hasPlanning
@@ -2923,8 +2659,6 @@
     function closeDetailModal() {
       document.getElementById('detail-modal').classList.add('hidden');
       state.selectedWorkId = null;
-      state.anim.pausedByModal = false;
-      updatePhaseText();
     }
 
     function renderUsersList() {
@@ -2963,10 +2697,6 @@
       state.tvMode = forceState !== null ? forceState : !state.tvMode;
       document.body.classList.toggle('tv-mode', state.tvMode);
 
-      if (state.tvMode && state.viewMode !== 'GANTT') {
-        setViewMode('GANTT');
-      }
-
       const label = document.getElementById('tv-btn-label');
       if (label) label.textContent = state.tvMode ? 'Quitter TV' : 'Mode TV';
 
@@ -2977,28 +2707,6 @@
       }
 
       setTimeout(renderAll, 100);
-    }
-
-    function setViewMode(mode) {
-      state.viewMode = mode;
-      const ganttEl = document.getElementById('gantt-view-wrapper');
-      const cardsEl = document.getElementById('cards-view-wrapper');
-      const label = document.getElementById('view-mode-label');
-      const icon = document.getElementById('view-mode-icon');
-
-      if (mode === 'CARDS') {
-        ganttEl.classList.add('hidden');
-        cardsEl.classList.remove('hidden');
-        if (label) label.textContent = 'Vue Gantt';
-        if (icon) icon.setAttribute('data-lucide', 'gantt-chart');
-      } else {
-        cardsEl.classList.add('hidden');
-        ganttEl.classList.remove('hidden');
-        if (label) label.textContent = 'Vue Cartes';
-        if (icon) icon.setAttribute('data-lucide', 'layout-list');
-      }
-      updatePhaseText();
-      renderAll();
     }
 
     function escapeHTML(str) {
@@ -3012,87 +2720,81 @@
     }
 
     /* =========================================================================
-       13. INTERACTIONS TACTILES (SWIPE / DRAG FLUIDE SUR MOBILE & SOURIS)
+       13. GLISSEMENT MANUEL UNIQUEMENT EN ATTRAPANT LE BANDEAU DU HAUT
        ========================================================================= */
-    function bindDragAndSwipeNavigation() {
-      const areas = [
-        document.getElementById('calendar-header-viewport'),
-        document.getElementById('gantt-body-scroll')
-      ];
+    function bindHeaderOnlyDragNavigation() {
+      const headerArea = document.getElementById('calendar-header-viewport');
+      if (!headerArea) return;
 
       let startX = 0;
-      let startY = 0;
       let startProg = 0;
       let pointerDown = false;
-      let horizontalLocked = false;
 
-      const onStart = (clientX, clientY, targetArea) => {
+      const onStart = (clientX) => {
         if (state.anim.maxTranslatePx <= 0) return;
         pointerDown = true;
-        horizontalLocked = false;
         startX = clientX;
-        startY = clientY;
         startProg = state.anim.progress;
-        state.anim.wasDraggedRecently = false;
-        targetArea.classList.add('grabbing');
+        state.anim.isDraggingHeader = true;
+        state.anim.phase = 'SCROLLING';
+        state.anim.opacity = 1;
+        applyFadeOpacity();
+        headerArea.classList.add('grabbing');
+        updatePhaseText();
       };
 
-      const onMove = (clientX, clientY, e) => {
+      const onMove = (clientX, e) => {
         if (!pointerDown) return;
+        if (e && e.cancelable) e.preventDefault();
         const dx = clientX - startX;
-        const dy = clientY - startY;
-
-        if (!horizontalLocked) {
-          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-            horizontalLocked = true;
-            state.anim.isDragging = true;
-            state.anim.wasDraggedRecently = true;
-          } else if (Math.abs(dy) > 12) {
-            pointerDown = false;
-            return;
-          }
-        }
-
-        if (horizontalLocked) {
-          if (e && e.cancelable) e.preventDefault();
-          const deltaProg = -dx / Math.max(1, state.anim.maxTranslatePx);
-          setManualProgress(startProg + deltaProg);
-        }
+        const deltaProg = -dx / Math.max(1, state.anim.maxTranslatePx);
+        setManualProgress(startProg + deltaProg);
       };
 
       const onEnd = () => {
         if (!pointerDown) return;
         pointerDown = false;
-        state.anim.isDragging = false;
-        areas.forEach((a) => a?.classList.remove('grabbing'));
+        state.anim.isDraggingHeader = false;
+        headerArea.classList.remove('grabbing');
         updatePhaseText();
-        if (state.anim.wasDraggedRecently) {
-          setTimeout(() => { state.anim.wasDraggedRecently = false; }, 140);
-        }
       };
 
-      areas.forEach((area) => {
-        if (!area) return;
-        area.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY, area));
-        area.addEventListener('touchstart', (e) => {
-          if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, area);
-        }, { passive: true });
+      headerArea.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        onStart(e.clientX);
       });
+      headerArea.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onStart(e.touches[0].clientX);
+      }, { passive: true });
 
-      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY, e));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e));
       window.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+        if (pointerDown && e.touches.length === 1) onMove(e.touches[0].clientX, e);
       }, { passive: false });
 
       window.addEventListener('mouseup', onEnd);
       window.addEventListener('touchend', onEnd);
+      window.addEventListener('touchcancel', onEnd);
     }
 
     /* =========================================================================
        14. ÉCOUTEURS D'ÉVÉNEMENTS PRINCIPAUX
        ========================================================================= */
+    function stepZoom(direction) {
+      // direction: -1 = Zoom In (vers 14j = 2 sem.), +1 = Zoom Out (vers 70j = 10 sem.)
+      const curIdx = ZOOM_STEPS_DAYS.indexOf(state.visibleDays);
+      let nextIdx;
+      if (curIdx === -1) {
+        nextIdx = ZOOM_STEPS_DAYS.findIndex((d) => d >= state.visibleDays);
+        if (nextIdx === -1) nextIdx = ZOOM_STEPS_DAYS.length - 1;
+      } else {
+        nextIdx = Math.max(0, Math.min(ZOOM_STEPS_DAYS.length - 1, curIdx + direction));
+      }
+      state.visibleDays = ZOOM_STEPS_DAYS[nextIdx];
+      renderAll();
+    }
+
     function bindEvents() {
-      // Horloge temps réel + vérification régulière du basculement automatique de jour à minuit
       const updateClock = () => {
         const el = document.getElementById('live-clock');
         if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -3147,42 +2849,13 @@
         document.getElementById('login-screen').classList.remove('hidden');
       });
 
-      // Bascule Vue Gantt / Vue Cartes
-      document.getElementById('btn-toggle-view-mode').addEventListener('click', () => {
-        setViewMode(state.viewMode === 'GANTT' ? 'CARDS' : 'GANTT');
-      });
-
       // Colonne gauche compacte sur mobile
       document.getElementById('btn-toggle-sidebar-mobile').addEventListener('click', () => {
         state.compactSidebarMobile = !state.compactSidebarMobile;
         renderAll();
       });
 
-      // Play / Pause défilement doux semaine par semaine
-      document.getElementById('btn-play-pause').addEventListener('click', () => {
-        state.anim.playing = !state.anim.playing;
-        const btn = document.getElementById('btn-play-pause');
-        const txt = document.getElementById('play-pause-text');
-        const icon = document.getElementById('play-pause-icon');
-
-        if (state.anim.playing) {
-          btn.className = 'px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5 transition min-h-[32px]';
-          txt.textContent = 'Sem. par sem.';
-          icon.setAttribute('data-lucide', 'pause');
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-300 text-amber-800 font-bold text-xs flex items-center gap-1.5 transition min-h-[32px]';
-          txt.textContent = 'En pause';
-          icon.setAttribute('data-lucide', 'play');
-        }
-        updatePhaseText();
-        lucide.createIcons();
-      });
-
-      // Boutons Semaine précédente (-1 sem.) / Semaine suivante (+1 sem.)
-      document.getElementById('btn-prev-week').addEventListener('click', () => jumpRelativeWeek(-1));
-      document.getElementById('btn-next-week').addEventListener('click', () => jumpRelativeWeek(1));
-
-      // Barre de progression interactive des 4 mois
+      // Barre de progression interactive en haut (met également en pause pendant qu'on la glisse, puis reprend)
       const scrubber = document.getElementById('timeline-scrubber');
       let scrubbing = false;
       const updateFromScrubber = (clientX) => {
@@ -3190,24 +2863,42 @@
         const ratio = (clientX - rect.left) / Math.max(1, rect.width);
         setManualProgress(ratio);
       };
-      scrubber.addEventListener('mousedown', (e) => { scrubbing = true; updateFromScrubber(e.clientX); });
-      window.addEventListener('mousemove', (e) => { if (scrubbing) updateFromScrubber(e.clientX); });
-      window.addEventListener('mouseup', () => { scrubbing = false; });
-
-      // Changement du rythme hebdomadaire (SLOW / NORMAL / MODERATE)
-      document.getElementById('speed-select').addEventListener('change', (e) => {
-        const preset = SPEED_PRESETS[e.target.value] || SPEED_PRESETS.NORMAL;
-        state.anim.weekPauseDuration = preset.weekPauseMs;
-        state.anim.weekGlideDuration = preset.weekGlideMs;
-        state.anim.rewindDuration = preset.rewindMs;
-        state.anim.modeElapsed = 0;
+      scrubber.addEventListener('mousedown', (e) => {
+        scrubbing = true;
+        state.anim.isDraggingHeader = true;
+        updateFromScrubber(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (scrubbing) updateFromScrubber(e.clientX);
+      });
+      window.addEventListener('mouseup', () => {
+        if (scrubbing) {
+          scrubbing = false;
+          state.anim.isDraggingHeader = false;
+          updatePhaseText();
+        }
       });
 
-      // Changement du Zoom (Auto 4 sem. = 28j / 5 sem. = 35j / 6 sem. = 42j / 3 sem. / 2 sem.)
+      // Vitesse de glisse continue
+      document.getElementById('speed-select').addEventListener('change', (e) => {
+        state.anim.sweepDurationMs = Number(e.target.value) || 160000;
+      });
+
+      // Contrôles de Zoom entre 2 semaines min (14j) et 10 semaines max (70j)
       document.getElementById('zoom-select').addEventListener('change', (e) => {
-        state.zoomMode = e.target.value;
+        state.visibleDays = Math.max(MIN_ZOOM_DAYS, Math.min(MAX_ZOOM_DAYS, Number(e.target.value) || 28));
         renderAll();
       });
+      document.getElementById('btn-zoom-in').addEventListener('click', () => stepZoom(-1));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => stepZoom(1));
+
+      // Molette + Ctrl (ou boutons) sur l'en-tête pour zoomer/dézoomer entre 2 et 10 semaines
+      document.getElementById('calendar-header-viewport').addEventListener('wheel', (e) => {
+        if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          stepZoom(e.deltaY > 0 ? 1 : -1);
+        }
+      }, { passive: false });
 
       // Filtre Site (Tous / PP1 / PP2)
       document.querySelectorAll('.site-filter-btn').forEach((btn) => {
@@ -3223,13 +2914,13 @@
             }
           });
           renderGanttRows();
-          renderCardsView();
           updateStats();
           applyTrackTransform();
+          applyFadeOpacity();
         });
       });
 
-      // Sélection d'une date de départ J0 (permet de vérifier qu'à J+2 mois on voit bien jusqu'à J+6 mois, tout en gardant le bouton Auto J0)
+      // Date de départ J0
       document.getElementById('anchor-date-input').addEventListener('change', (e) => {
         if (!e.target.value) return;
         const chosen = parseISODate(e.target.value);
@@ -3238,9 +2929,8 @@
         state.autoFollowToday = (toISODate(chosen) === toISODate(todayReal));
         updateHorizonTotalDays();
         state.anim.progress = 0;
-        state.anim.currentStopIdx = 0;
-        state.anim.mode = 'WEEK_PAUSE';
-        state.anim.modeElapsed = 0;
+        state.anim.phase = 'SCROLLING';
+        state.anim.opacity = 1;
         renderAll();
       });
 
@@ -3250,9 +2940,8 @@
         state.autoFollowToday = true;
         updateHorizonTotalDays();
         state.anim.progress = 0;
-        state.anim.currentStopIdx = 0;
-        state.anim.mode = 'WEEK_PAUSE';
-        state.anim.modeElapsed = 0;
+        state.anim.phase = 'SCROLLING';
+        state.anim.opacity = 1;
         renderAll();
       });
 
@@ -3404,13 +3093,11 @@
       document.getElementById('btn-seed-reset').addEventListener('click', resetDemoWorks);
 
       document.getElementById('btn-open-users-modal').addEventListener('click', () => {
-        state.anim.pausedByModal = true;
         renderUsersList();
         document.getElementById('users-modal').classList.remove('hidden');
       });
       document.getElementById('btn-close-users-modal').addEventListener('click', () => {
         document.getElementById('users-modal').classList.add('hidden');
-        state.anim.pausedByModal = false;
       });
 
       document.getElementById('add-user-form').addEventListener('submit', async (e) => {
@@ -3432,7 +3119,8 @@
         e.target.reset();
       });
 
-      bindDragAndSwipeNavigation();
+      // Glissement manuel rattaché exclusivement au calendrier du haut
+      bindHeaderOnlyDragNavigation();
 
       let resizeTimer = null;
       window.addEventListener('resize', () => {
